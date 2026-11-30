@@ -13,11 +13,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Cpu,
+  Mail,
+  MapPin,
   Menu,
   MoveHorizontal,
   Newspaper,
   Pause,
   Package,
+  Phone,
   Play,
   X,
 } from "lucide-react";
@@ -29,6 +32,7 @@ import ContentPages, {
   ProductSpotlight,
   ServiceCards,
 } from "./ContentPages";
+import TeamPreview from "./TeamPreview";
 import {
   normalizePageRoute,
   notFoundRoute,
@@ -46,6 +50,7 @@ const navigation = [
   { label: "Portfólio", href: "/portfolio/" },
   { label: "Blogue", href: "/noticias/" },
   { label: "Carreiras", href: "/carreiras/" },
+  { label: "Contactos", href: "/contactos/" },
 ];
 
 const highlights = [
@@ -107,6 +112,56 @@ const heroSlides = [
     href: "/contactos/",
   },
 ];
+
+function SiteFooter({ isHome }: { isHome: boolean }) {
+  return (
+    <footer className="site-footer">
+      <div className="page-shell footer-main">
+        <div className="footer-about">
+          <a aria-label="Softhard — página inicial" className="footer-brand" href="/">
+            <img alt="Softhard" className="brand-logo" src="/logo-softhard.png" />
+            <span className="brand-tagline">CRESCIMENTO DIGITAL &amp; CORPORATIVO</span>
+          </a>
+          <p>Estratégia digital corporativa, comunicação e produção audiovisual para organizações em Angola.</p>
+          <span className="footer-location"><MapPin aria-hidden="true" size={15} /> Luanda, Angola</span>
+        </div>
+
+        <nav aria-label="Navegação do rodapé" className="footer-column">
+          <h2>Explore</h2>
+          {[
+            { label: "Sobre nós", href: "/sobre/" },
+            { label: "Serviços", href: "/servicos/" },
+            { label: "Portfólio", href: "/portfolio/" },
+            { label: "Blogue", href: "/noticias/" },
+            { label: "Carreiras", href: "/carreiras/" },
+          ].map((item) => <a href={item.href} key={item.href}>{item.label}</a>)}
+        </nav>
+
+        <nav aria-label="Serviços Softhard" className="footer-column">
+          <h2>O que fazemos</h2>
+          <a href="/servicos/">Marketing corporativo</a>
+          <a href="/servicos/">Estratégia digital</a>
+          <a href="/servicos/">Cobertura de eventos</a>
+          <a href="/servicos/">Produção audiovisual</a>
+          <a href="/produtos/">OPS para restauração</a>
+        </nav>
+
+        <div className="footer-column footer-contact">
+          <h2>Fale connosco</h2>
+          <a href="mailto:softhard@dcinvestimentos.com"><Mail aria-hidden="true" size={16} /> softhard@dcinvestimentos.com</a>
+          <a href="tel:+244932799790"><Phone aria-hidden="true" size={16} /> +244 932 799 790</a>
+          <a href="tel:+244956007537"><Phone aria-hidden="true" size={16} /> +244 956 007 537</a>
+          <a className="footer-contact-cta" href="/contactos/">Contactos e pedidos <ArrowUpRight aria-hidden="true" size={16} /></a>
+        </div>
+      </div>
+      <div className="page-shell footer-bottom">
+        <p>© {new Date().getFullYear()} Softhard. Todos os direitos reservados.</p>
+        <span>Crescimento Digital &amp; Corporativo</span>
+        {isHome ? <a className="back-to-top" href="#inicio">Voltar ao topo <ArrowUpRight aria-hidden="true" size={16} /></a> : <a className="back-to-top" href="/">Página inicial <ArrowUpRight aria-hidden="true" size={16} /></a>}
+      </div>
+    </footer>
+  );
+}
 
 const clientLogos = [
   { name: "NP Gandour Angola", image: "/NP_Gandoor.png" },
@@ -458,11 +513,6 @@ function App({ initialPath }: { initialPath?: string } = {}) {
                 </li>
               ))}
             </ul>
-            <Button asChild className="brand-button nav-cta" size="sm">
-              <a href="/contactos/" onClick={closeMenu}>
-                Pedir orçamento <ArrowUpRight aria-hidden="true" size={16} />
-              </a>
-            </Button>
           </div>
         </nav>
       </header>
@@ -695,6 +745,8 @@ function App({ initialPath }: { initialPath?: string } = {}) {
             </div>
           </div>
         </section>
+
+        <TeamPreview />
 
         <section
           aria-labelledby="services-title"
@@ -968,32 +1020,7 @@ function App({ initialPath }: { initialPath?: string } = {}) {
         )}
       </main>
 
-      <footer className="site-footer">
-        <div className="page-shell footer-content">
-          <a
-            aria-label="Softhard — página inicial"
-            className="footer-brand"
-            href="/"
-          >
-            <img alt="" className="brand-logo" src="/logo-softhard.png" />
-            <span className="brand-tagline">
-              MARKETING CORPORATIVO &amp; ESTRATÉGIA DIGITAL
-            </span>
-          </a>
-          <p>
-            © {new Date().getFullYear()} Softhard. Todos os direitos reservados.
-          </p>
-          {isHome ? (
-            <a className="back-to-top" href="#inicio">
-              Voltar ao topo <ArrowUpRight aria-hidden="true" size={16} />
-            </a>
-          ) : (
-            <a className="back-to-top" href="/">
-              Página inicial <ArrowUpRight aria-hidden="true" size={16} />
-            </a>
-          )}
-        </div>
-      </footer>
+      <SiteFooter isHome={isHome} />
     </div>
   );
 }

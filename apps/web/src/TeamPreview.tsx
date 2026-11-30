@@ -1,0 +1,78 @@
+import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, UserRound, X } from "lucide-react";
+
+const team = [
+  { name: "Denilson Costa", role: "CEO", initials: "DC" },
+  { name: "Vanessa Costa", role: "Directora de RH", initials: "VC" },
+  { name: "André Bravo", role: "Director Tecnológico", initials: "AB" },
+  { name: "Husmane André", role: "Coordenador de Operações", initials: "HA" },
+  { name: "Josué Muanza", role: "Coordenador de Artes Gráficas", initials: "JM" },
+];
+
+export default function TeamPreview() {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const member = activeIndex === null ? null : team[activeIndex];
+
+  useEffect(() => {
+    if (activeIndex === null) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setActiveIndex(null);
+      if (event.key === "ArrowRight") setActiveIndex((index) => index === null ? 0 : (index + 1) % team.length);
+      if (event.key === "ArrowLeft") setActiveIndex((index) => index === null ? 0 : (index - 1 + team.length) % team.length);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activeIndex]);
+
+  return (
+    <>
+      <section aria-labelledby="team-title" className="team-section" id="equipa">
+        <div className="page-shell">
+          <div className="team-heading" data-reveal>
+            <div>
+              <p className="section-kicker">SOFTHARD / PESSOAS</p>
+              <h2 className="section-heading" id="team-title">As pessoas por trás <span>do trabalho.</span></h2>
+            </div>
+            <p className="team-intro">Conheça a equipa que orienta e concretiza o trabalho da Softhard.</p>
+          </div>
+          <div className="team-roster" aria-label="Equipa Softhard">
+            {team.map((person, index) => (
+              <button className="team-member-card" key={person.name} onClick={() => setActiveIndex(index)} type="button" aria-label={`Ver perfil de ${person.name}, ${person.role}`}>
+                <span className="team-member-portrait" aria-hidden="true"><UserRound size={68} strokeWidth={1} /><span>{person.initials}</span></span>
+                <span className="team-member-meta"><span className="team-member-number">{String(index + 1).padStart(2, "0")} / SOFTHARD</span><strong>{person.name}</strong><span>{person.role}</span></span>
+              </button>
+            ))}
+          </div>
+          <p className="team-roster-note">Seleccione um perfil para conhecer a liderança da equipa.</p>
+        </div>
+      </section>
+      {member && activeIndex !== null && (
+        <div className="team-profile-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveIndex(null); }}>
+          <section aria-labelledby="team-profile-name" aria-modal="true" className="team-profile-dialog" role="dialog">
+            <div className="team-profile-visual" aria-hidden="true"><UserRound size={130} strokeWidth={0.8} /><span>{member.initials}</span></div>
+            <div className="team-profile-copy">
+              <button aria-label="Fechar perfil" className="team-profile-close" onClick={() => setActiveIndex(null)} type="button"><X size={20} /></button>
+              <p className="section-kicker">EQUIPA SOFTHARD / {String(activeIndex + 1).padStart(2, "0")}</p>
+              <h2 id="team-profile-name">{member.name}</h2>
+              <p className="team-profile-role">{member.role}</p>
+              <div className="team-profile-rule" />
+              <p className="team-profile-description">A biografia e as informações profissionais deste perfil serão acrescentadas quando estiverem disponíveis.</p>
+              <div className="team-profile-controls">
+                <span>← → Para percorrer a equipa</span>
+                <div>
+                  <button aria-label="Perfil anterior" onClick={() => setActiveIndex((activeIndex - 1 + team.length) % team.length)} type="button"><ChevronLeft size={20} /></button>
+                  <button aria-label="Perfil seguinte" onClick={() => setActiveIndex((activeIndex + 1) % team.length)} type="button"><ChevronRight size={20} /></button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}

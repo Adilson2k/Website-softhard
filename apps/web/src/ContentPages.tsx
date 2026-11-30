@@ -2,7 +2,6 @@
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -1274,9 +1273,10 @@ function NewsPage() {
     ? posts
     : posts.filter((post) => post.category === activeCategory);
   const categories = ["Todos", ...new Set(posts.map((post) => post.category))];
-  const featuredPost = visiblePosts[0];
-  const latestPosts = visiblePosts.slice(1, visibleCount + 1);
-  const hasMorePosts = visiblePosts.length > visibleCount + 1;
+  const featuredPost = posts[0];
+  const featuredList = posts.slice(1, 4);
+  const latestPosts = visiblePosts.slice(0, visibleCount);
+  const hasMorePosts = visiblePosts.length > visibleCount;
 
   function formatPublishedDate(value?: string | null) {
     if (!value) return "Softhard";
@@ -1294,38 +1294,41 @@ function NewsPage() {
     <>
       <section aria-labelledby="news-page-title" className="news-hero">
         <div className="page-shell news-hero-content" data-reveal>
-          <div className="news-hero-intro">
-            <p className="eyebrow"><span className="eyebrow-mark" />Blogue Softhard</p>
-            <h1 id="news-page-title">Histórias que <span>põem marcas em movimento.</span></h1>
-            <p className="news-hero-description">Ideias, reportagens e bastidores da comunicação que aproxima empresas e pessoas.</p>
-            <a className="news-hero-link" href="#news-articles">Explorar o blogue <ChevronDown aria-hidden="true" size={18} /></a>
-            <p className="news-hero-meta">Estratégia · Marcas · Audiovisual · Cultura</p>
-          </div>
+          <p className="eyebrow"><span className="eyebrow-mark" />Blogue Softhard</p>
+          <h1 id="news-page-title">Histórias que <span>põem marcas em movimento.</span></h1>
+          <p className="news-hero-description">Ideias, reportagens e bastidores da comunicação que aproxima empresas e pessoas.</p>
+        </div>
+        <div className="page-shell news-highlight-layout">
           {featuredPost ? (
-            <article className="news-featured" aria-label="Destaque editorial">
-              <div className="news-featured-visual">
+            <article className="news-featured" aria-label="Post em destaque">
+              <a className="news-featured-visual" href={articlePath(featuredPost)} aria-label={`Ler: ${featuredPost.title}`}>
                 <img src={featuredPost.image} alt={featuredPost.imageAlt} fetchPriority="high" />
                 {featuredPost.mediaUrl && <span className="news-media-badge"><Play aria-hidden="true" size={13} fill="currentColor" /> Vídeo</span>}
-              </div>
+              </a>
               <div className="news-featured-copy">
                 <div className="news-featured-meta"><span>{featuredPost.category}</span><span>{formatPublishedDate(featuredPost.publishedAt)}</span></div>
-                <h2>{featuredPost.title}</h2>
+                <h2><a href={articlePath(featuredPost)}>{featuredPost.title}</a></h2>
                 <p>{featuredPost.excerpt}</p>
                 <ArticleReadMore post={featuredPost} />
               </div>
             </article>
           ) : (
-            <div className="news-featured-empty"><span>SOFTHARD / EDITORIAL</span><strong>Ideias com impacto.</strong></div>
+            <div className="news-featured-empty"><span>SOFTHARD / EDITORIAL</span><strong>{loading ? "A preparar os destaques." : "Ideias com impacto."}</strong></div>
           )}
+          <aside aria-label="Outros posts em destaque" className="news-featured-list">
+            <div className="news-featured-list-heading"><h2>Destaques</h2><span>{featuredList.length.toString().padStart(2, "0")}</span></div>
+            {featuredList.length ? featuredList.map((post) => (
+              <article className="news-featured-list-item" key={post.id ?? post.title}>
+                <p>{post.category}</p>
+                <h3><a href={articlePath(post)}>{post.title}</a></h3>
+                <p className="news-featured-list-excerpt">{post.excerpt}</p>
+              </article>
+            )) : <p className="news-featured-list-empty">Mais histórias da Softhard serão destacadas aqui.</p>}
+          </aside>
         </div>
       </section>
       <section aria-labelledby="news-articles-title" className="page-shell inner-section blog-section" id="news-articles">
-        <div className="inner-section-heading" data-reveal>
-          <p className="section-kicker"><span>01</span> / IDEIAS E PERSPECTIVAS</p>
-          <h2 className="section-heading" id="news-articles-title">Comunicação em <span>todas as formas.</span></h2>
-          <p className="section-intro">Artigos, imagens e vídeo sobre o trabalho, as ideias e as histórias que partilhamos com os nossos clientes.</p>
-        </div>
-        <div className="blog-category-heading"><h3>Explore categorias</h3><span>{posts.length} {posts.length === 1 ? "publicação" : "publicações"}</span></div>
+        <div className="blog-category-heading"><div><p className="section-kicker">IDEIAS E PERSPECTIVAS</p><h2 className="section-heading" id="news-articles-title">Categorias</h2></div><span>{posts.length} {posts.length === 1 ? "publicação" : "publicações"}</span></div>
         <div aria-label="Filtrar artigos por tema" className="blog-filters" role="group">
           {categories.map((category) => (
             <button aria-pressed={activeCategory === category} className={activeCategory === category ? "is-active" : ""} key={category} onClick={() => { setActiveCategory(category); setVisibleCount(6); }} type="button">
