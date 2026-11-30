@@ -5377,40 +5377,31 @@ a.contact-item:hover {
 
 .team-member-portrait {
   position: relative;
-  display: grid;
-  min-height: clamp(200px, 25vw, 330px);
-  place-items: center;
+  display: block;
+  height: clamp(200px, 25vw, 330px);
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 32%, #454546, #242526 58%, #171819);
-  color: #ffffffa8;
+}
+
+.team-portrait-image,
+.team-profile-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   filter: grayscale(1);
-  transition: filter 250ms ease;
 }
 
-.team-member-card:hover .team-member-portrait,
-.team-member-card:focus-visible .team-member-portrait {
-  filter: grayscale(0.65);
+.team-portrait-image {
+  transition:
+    filter 250ms ease,
+    transform 250ms ease;
 }
 
-.team-member-portrait::before {
-  position: absolute;
-  right: -10%;
-  bottom: -40%;
-  left: -10%;
-  height: 65%;
-  border-radius: 48% 48% 0 0;
-  background: linear-gradient(#757575, #242424);
-  content: "";
-}
-
-.team-member-portrait > span {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  color: #ffffff90;
-  font-family: ui-monospace, monospace;
-  font-size: 12px;
-  letter-spacing: 0.12em;
+.team-member-card:hover .team-portrait-image,
+.team-member-card:focus-visible .team-portrait-image {
+  filter: grayscale(0);
+  transform: scale(1.035);
 }
 
 .team-member-meta {
@@ -5476,31 +5467,8 @@ a.contact-item:hover {
 
 .team-profile-visual {
   position: relative;
-  display: grid;
-  place-items: center;
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 32%, #57585a, #27292a 58%, #171819);
-  color: #ffffffa8;
-  filter: grayscale(1);
-}
-
-.team-profile-visual::before {
-  position: absolute;
-  right: -8%;
-  bottom: -34%;
-  left: -8%;
-  height: 66%;
-  border-radius: 48% 48% 0 0;
-  background: linear-gradient(#888, #292929);
-  content: "";
-}
-
-.team-profile-visual > span {
-  position: absolute;
-  bottom: 20px;
-  font-family: ui-monospace, monospace;
-  font-size: 14px;
-  letter-spacing: 0.16em;
 }
 
 .team-profile-copy {
@@ -5641,7 +5609,7 @@ a.contact-item:hover {
   }
 
   .team-member-portrait {
-    min-height: 190px;
+    height: 190px;
   }
 
   .team-member-meta {
@@ -5663,9 +5631,8 @@ a.contact-item:hover {
     min-height: 190px;
   }
 
-  .team-profile-visual > svg {
-    width: 76px;
-    height: 76px;
+  .team-profile-visual {
+    aspect-ratio: 4 / 3;
   }
 
   .team-profile-copy {
@@ -5686,7 +5653,7 @@ a.contact-item:hover {
   .team-profile-backdrop,
   .team-profile-dialog,
   .team-member-card,
-  .team-member-portrait,
+  .team-portrait-image,
   .team-profile-controls button {
     animation: none;
     transition: none;
