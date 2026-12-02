@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { requireCmsRole } from "./auth.js";
 import { FieldValue, getFirebaseServices, Timestamp } from "./firebase.js";
+import { reportApiFailure } from "./observability.js";
 import type { QueryDocumentSnapshot } from "firebase-admin/firestore";
 
 const collectionName = "blog_posts";
@@ -140,10 +141,13 @@ async function assertUniqueSlug(slug: string, exceptId?: string) {
   }
 }
 
-function routeError(response: Response, error: unknown) {
+async function routeError(response: Response, error: unknown) {
   const candidate = error as { status?: number; message?: string };
   const status = candidate.status && candidate.status >= 400 && candidate.status < 600 ? candidate.status : 500;
-  if (status === 500) console.error("Posts API request failed", error instanceof Error ? error.name : "unknown error");
+  if (status >= 500) {
+    console.error("Posts API request failed", error instanceof Error ? error.name : "unknown error");
+    await reportApiFailure("Posts API request failed", status, response);
+  }
   response.status(status).json({
     error: status === 500 ? "INTERNAL_ERROR" : "REQUEST_FAILED",
     message: status === 500 ? "The request could not be completed." : candidate.message,
@@ -160,7 +164,7 @@ publicPostsRouter.get("/", async (request: Request, response: Response) => {
       .filter((post) => !category || post.category.toLowerCase() === category.toLowerCase())
       .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
     response.json({ items: posts.slice(0, 100) });
-  } catch (error) { routeError(response, error); }
+  } catch (error) { await routeError(response, error); }
 });
 
 publicPostsRouter.get("/:slug", async (request: Request, response: Response) => {
@@ -173,7 +177,7 @@ publicPostsRouter.get("/:slug", async (request: Request, response: Response) => 
       return;
     }
     response.json(serializePost(post.id, post.data() as JsonRecord));
-  } catch (error) { routeError(response, error); }
+  } catch (error) { await routeError(response, error); }
 });
 
 export const adminPostsRouter = Router();
@@ -192,7 +196,7 @@ adminPostsRouter.get("/", async (request: Request, response: Response) => {
       .filter((post) => !statusFilter || post.status === statusFilter)
       .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
     response.json({ items: posts });
-  } catch (error) { routeError(response, error); }
+  } catch (error) { await routeError(response, error); }
 });
 
 adminPostsRouter.post("/", async (request: Request, response: Response) => {
@@ -212,7 +216,7 @@ adminPostsRouter.post("/", async (request: Request, response: Response) => {
     };
     const reference = await db.collection(collectionName).add(record);
     response.status(201).json(serializePost(reference.id, { ...record, createdAt: now, updatedAt: now }));
-  } catch (error) { routeError(response, error); }
+  } catch (error) { await routeError(response, error); }
 });
 
 adminPostsRouter.patch("/:id", async (request: Request, response: Response) => {
@@ -234,7 +238,7 @@ adminPostsRouter.patch("/:id", async (request: Request, response: Response) => {
     await reference.update(patch);
     const updated = await reference.get();
     response.json(serializePost(updated.id, updated.data() as JsonRecord));
-  } catch (error) { routeError(response, error); }
+  } catch (error) { await routeError(response, error); }
 });
 
 adminPostsRouter.delete("/:id", requireCmsRole("admin"), async (request: Request, response: Response) => {
@@ -249,5 +253,5 @@ adminPostsRouter.delete("/:id", requireCmsRole("admin"), async (request: Request
     }
     await reference.delete();
     response.status(204).end();
-  } catch (error) { routeError(response, error); }
+  } catch (error) { await routeError(response, error); }
 });

@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { requireCmsRole } from "./auth.js";
 import { FieldValue, getFirebaseServices, Timestamp } from "./firebase.js";
+import { reportApiFailure } from "./observability.js";
 import type { QueryDocumentSnapshot } from "firebase-admin/firestore";
 
 const collectionName = "leads";
@@ -48,10 +49,13 @@ function serializeLead(id: string, data: JsonRecord) {
   };
 }
 
-function handleError(response: Response, error: unknown) {
+async function handleError(response: Response, error: unknown) {
   const candidate = error as { status?: number; message?: string };
   const status = candidate.status && candidate.status >= 400 && candidate.status < 600 ? candidate.status : 500;
-  if (status === 500) console.error("Leads API request failed", error instanceof Error ? error.name : "unknown error");
+  if (status >= 500) {
+    console.error("Leads API request failed", error instanceof Error ? error.name : "unknown error");
+    await reportApiFailure("Leads API request failed", status, response);
+  }
   response.status(status).json({
     error: status === 500 ? "INTERNAL_ERROR" : "REQUEST_FAILED",
     message: status === 500 ? "The request could not be completed." : candidate.message,
@@ -111,10 +115,11 @@ publicLeadsRouter.post("/", async (request: Request, response: Response) => {
     response.status(201).json({ id: reference.id, received: true });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("Firebase is not configured")) {
+      await reportApiFailure("Firebase is not configured for leads", 503, response);
       response.status(503).json({ error: "FIREBASE_NOT_CONFIGURED", message: "The contact form is temporarily unavailable." });
       return;
     }
-    handleError(response, error);
+    await handleError(response, error);
   }
 });
 
@@ -136,7 +141,7 @@ adminLeadsRouter.get("/", async (request: Request, response: Response) => {
       .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))
       .slice(0, limit);
     response.json({ items });
-  } catch (error) { handleError(response, error); }
+  } catch (error) { await handleError(response, error); }
 });
 
 adminLeadsRouter.get("/:id", async (request: Request, response: Response) => {
@@ -149,7 +154,7 @@ adminLeadsRouter.get("/:id", async (request: Request, response: Response) => {
       return;
     }
     response.json(serializeLead(snapshot.id, snapshot.data() as JsonRecord));
-  } catch (error) { handleError(response, error); }
+  } catch (error) { await handleError(response, error); }
 });
 
 adminLeadsRouter.patch("/:id", async (request: Request, response: Response) => {
@@ -235,5 +240,5 @@ adminLeadsRouter.patch("/:id", async (request: Request, response: Response) => {
     await reference.update(update);
     const updated = await reference.get();
     response.json(serializeLead(updated.id, updated.data() as JsonRecord));
-  } catch (error) { handleError(response, error); }
+  } catch (error) { await handleError(response, error); }
 });

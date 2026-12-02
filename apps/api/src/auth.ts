@@ -1,6 +1,7 @@
 import type { DecodedIdToken } from "firebase-admin/auth";
 import type { Request, RequestHandler } from "express";
 import { getFirebaseServices } from "./firebase.js";
+import { reportApiFailure } from "./observability.js";
 
 declare global {
   namespace Express {
@@ -42,6 +43,7 @@ export function requireCmsRole(...allowedRoles: CmsRole[]): RequestHandler {
       next();
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("Firebase is not configured")) {
+        await reportApiFailure("Firebase is not configured for CMS authentication", 503, response);
         response.status(503).json({ error: "FIREBASE_NOT_CONFIGURED", message: "The API is not connected to Firebase yet." });
         return;
       }

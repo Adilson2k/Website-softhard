@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { roleOf } from "./auth.js";
 import { getFirebaseServices } from "./firebase.js";
+import { reportApiFailure } from "./observability.js";
 
 export const sessionRouter = Router();
 
@@ -15,6 +16,7 @@ sessionRouter.get("/me", async (request: Request, response: Response) => {
     response.json({ uid: user.uid, email: user.email ?? null, role: roleOf(user) });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("Firebase is not configured")) {
+      await reportApiFailure("Firebase is not configured for session verification", 503, response);
       response.status(503).json({ error: "FIREBASE_NOT_CONFIGURED", message: "The API is not connected to Firebase yet." });
       return;
     }

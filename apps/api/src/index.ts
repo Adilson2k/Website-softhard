@@ -2,8 +2,10 @@ import "dotenv/config";
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
 import * as rateLimit from "express-rate-limit";
+import { randomUUID } from "node:crypto";
 import { blobRouter } from "./blob.js";
 import { adminLeadsRouter, publicLeadsRouter } from "./leads.js";
+import { reportApiFailure } from "./observability.js";
 import { adminPostsRouter, publicPostsRouter } from "./posts.js";
 import { sessionRouter } from "./session.js";
 import { adminUsersRouter } from "./users.js";
@@ -22,6 +24,10 @@ app.set(
   "trust proxy",
   process.env.TRUST_PROXY === "true" || process.env.VERCEL === "1" ? 1 : false,
 );
+app.use((_request, response, next) => {
+  response.locals.guardiaoRequestId = randomUUID();
+  next();
+});
 const corsMiddleware = cors({
   origin(origin, callback) {
     if (!origin || allowedOrigins.has(origin)) {
@@ -71,9 +77,12 @@ app.use((_request, response) => {
   response.status(404).json({ error: "NOT_FOUND", message: "Route not found." });
 });
 
-const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
+const errorHandler: ErrorRequestHandler = async (error, _request, response, _next) => {
   const status = typeof error?.status === "number" ? error.status : error?.type === "entity.parse.failed" ? 400 : 500;
-  if (status >= 500) console.error("Unhandled API error", error instanceof Error ? error.name : "unknown error");
+  if (status >= 500) {
+    console.error("Unhandled API error", error instanceof Error ? error.name : "unknown error");
+    await reportApiFailure("Unhandled API error", status, response);
+  }
   response.status(status).json({
     error: status === 400 ? "INVALID_JSON" : status === 403 ? "ORIGIN_NOT_ALLOWED" : "INTERNAL_ERROR",
     message: status === 400 ? "Request body must contain valid JSON." : status === 403 ? "This origin is not allowed." : "The request could not be completed.",

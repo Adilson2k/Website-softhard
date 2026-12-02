@@ -1,6 +1,7 @@
 import { del, put } from "@vercel/blob";
 import { Router, type Request, type Response } from "express";
 import { requireCmsRole } from "./auth.js";
+import { reportApiFailure } from "./observability.js";
 
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const allowedCategories = new Set(["blog", "content", "temp"]);
@@ -49,7 +50,10 @@ blobRouter.post("/upload", async (request: Request, response: Response) => {
     response.status(201).json({ url: blob.url, filename: blob.pathname, size: request.body.length, contentType, uploadedAt: new Date().toISOString() });
   } catch (error) {
     const status = (error as { status?: number }).status ?? 500;
-    if (status === 500) console.error("Blob upload failed", error instanceof Error ? error.name : "unknown error");
+    if (status >= 500) {
+      console.error("Blob upload failed", error instanceof Error ? error.name : "unknown error");
+      await reportApiFailure("Blob upload failed", status, response);
+    }
     fail(response, status, status === 503 ? "BLOB_NOT_CONFIGURED" : "UPLOAD_FAILED", status < 500 && error instanceof Error ? error.message : "The image could not be uploaded.");
   }
 });
@@ -70,7 +74,10 @@ blobRouter.delete("/delete", async (request: Request, response: Response) => {
     response.status(204).end();
   } catch (error) {
     const status = (error as { status?: number }).status ?? 500;
-    if (status === 500) console.error("Blob deletion failed", error instanceof Error ? error.name : "unknown error");
+    if (status >= 500) {
+      console.error("Blob deletion failed", error instanceof Error ? error.name : "unknown error");
+      await reportApiFailure("Blob deletion failed", status, response);
+    }
     fail(response, status, status === 503 ? "BLOB_NOT_CONFIGURED" : "DELETE_FAILED", status < 500 && error instanceof Error ? error.message : "The image could not be deleted.");
   }
 });

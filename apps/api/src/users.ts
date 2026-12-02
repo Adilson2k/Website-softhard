@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { UserRecord } from "firebase-admin/auth";
 import { requireCmsRole } from "./auth.js";
 import { getFirebaseServices } from "./firebase.js";
+import { reportApiFailure } from "./observability.js";
 
 export const adminUsersRouter = Router();
 adminUsersRouter.use(requireCmsRole("admin"));
@@ -31,7 +32,10 @@ adminUsersRouter.get("/", async (_request, response) => {
     response.json({ items: result.users.map(serializeUser).sort((a, b) => (a.email ?? "").localeCompare(b.email ?? "")) });
   } catch (error) {
     const status = (error as { status?: number }).status ?? 500;
-    if (status === 500) console.error("Admin users list failed", error instanceof Error ? error.name : "unknown error");
+    if (status >= 500) {
+      console.error("Admin users list failed", error instanceof Error ? error.name : "unknown error");
+      await reportApiFailure("Admin users list failed", status, response);
+    }
     response.status(status).json({ error: status === 400 ? "INVALID_REQUEST" : "INTERNAL_ERROR", message: status === 400 && error instanceof Error ? error.message : "The user list could not be loaded." });
   }
 });
@@ -79,7 +83,10 @@ adminUsersRouter.post("/", async (request, response) => {
     }
     const code = (error as { code?: string }).code;
     const status = code === "auth/email-already-exists" ? 409 : code?.startsWith("auth/invalid-") || code === "auth/weak-password" ? 400 : 500;
-    if (status === 500) console.error("Admin user creation failed", error instanceof Error ? error.name : "unknown error");
+    if (status >= 500) {
+      console.error("Admin user creation failed", error instanceof Error ? error.name : "unknown error");
+      await reportApiFailure("Admin user creation failed", status, response);
+    }
     response.status(status).json({
       error: status === 409 ? "EMAIL_ALREADY_EXISTS" : status === 400 ? "INVALID_USER" : "INTERNAL_ERROR",
       message: status === 409 ? "An account with this email already exists." : status === 400 ? "The Firebase account details are invalid." : "The account could not be created.",
