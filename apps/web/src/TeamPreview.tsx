@@ -1,12 +1,37 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Instagram, X } from "lucide-react";
 
 const team = [
-  { name: "Denilson Costa", role: "CEO", image: "/team/ceo-softhard.jpg" },
-  { name: "Vanessa Costa", role: "Directora de RH", image: "/team/Vanessa_Costa.jpg" },
-  { name: "André Bravo", role: "Director Tecnológico", image: "/team/Andre_bravo.jpg" },
-  { name: "Husmane André", role: "Coordenador de Operações", image: "/team/Josue_muanza.jpg" },
-  { name: "Josué Muanza", role: "Coordenador de Artes Gráficas", image: "/team/Josue_muanza.jpg" },
+  {
+    name: "Denilson Costa",
+    role: "CEO",
+    image: "/team/ceo-softhard.jpg",
+    instagram: "https://www.instagram.com/denilson__costa/",
+  },
+  {
+    name: "Vanessa Costa",
+    role: "Directora de RH",
+    image: "/team/Vanessa_Costa.jpg",
+    instagram: "https://www.instagram.com/vanessa_vilhenarh/",
+  },
+  {
+    name: "André Bravo",
+    role: "Director Tecnológico",
+    image: "/team/Andre_bravo.jpg",
+    instagram: "https://www.instagram.com/andrebravo_ao/",
+  },
+  {
+    name: "Husmane André",
+    role: "Coordenador de Operações",
+    image: "/team/Josue_muanza.jpg",
+    instagram: "https://www.instagram.com/husmane_andre30/",
+  },
+  {
+    name: "Josué Muanza",
+    role: "Coordenador de Artes Gráficas",
+    image: "/team/Josue_muanza.jpg",
+    instagram: "https://www.instagram.com/josue.muanza.378/",
+  },
 ];
 
 export default function TeamPreview() {
@@ -66,6 +91,15 @@ export default function TeamPreview() {
               <p className="team-profile-role">{member.role}</p>
               <div className="team-profile-rule" />
               <p className="team-profile-description">A biografia e as informações profissionais deste perfil serão acrescentadas quando estiverem disponíveis.</p>
+              <a
+                className="team-profile-social"
+                href={member.instagram}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                <Instagram aria-hidden="true" size={18} />
+                Instagram de {member.name}
+              </a>
               <div className="team-profile-controls">
                 <span>← → Para percorrer a equipa</span>
                 <div>

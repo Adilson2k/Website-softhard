@@ -5517,6 +5517,22 @@ a.contact-item:hover {
   line-height: 1.8;
 }
 
+.team-profile-social {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 9px;
+  margin-top: 20px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  transition: color 180ms ease;
+}
+
+.team-profile-social:hover {
+  color: #ff7258;
+}
+
 .team-profile-close {
   position: absolute;
   top: 18px;
