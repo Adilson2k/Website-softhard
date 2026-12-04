@@ -378,6 +378,160 @@
 			],
 			"isBackground": false,
 			"problemMatcher": []
+		},
+		{
+			"label": "Commit VS Code tasks",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"Update local VS Code task configuration",
+				"-m",
+				"Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Push VS task commit",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"push",
+				"origin",
+				"main"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Confirm clean worktree",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"status",
+				"--short"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Normalize VS Code tasks line endings",
+			"type": "shell",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-Command",
+				"$p='.vscode/tasks.json'; $s=[IO.File]::ReadAllText((Resolve-Path $p)); [IO.File]::WriteAllText($p,$s.Replace(\"`r`n\",\"`n\"),[Text.UTF8Encoding]::new($false))"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Normalize VS task newline characters",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const fs=require('fs'); const p='.vscode/tasks.json'; fs.writeFileSync(p, fs.readFileSync(p,'utf8').replace(/\\r\\n/g,'\\n'));"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Normalize VS task newline chars with Node",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const fs=require(\"fs\"); const p=\".vscode/tasks.json\"; fs.writeFileSync(p,fs.readFileSync(p,\"utf8\").replace(/\\r\\n/g,\"\\n\"));"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Normalize VS task newline bytes",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const fs=require(String.fromCharCode(102,115)); const p=String.fromCharCode(46,118,115,99,111,100,101,47,116,97,115,107,115,46,106,115,111,110); const enc=String.fromCharCode(117,116,102,56); const s=fs.readFileSync(p,enc); fs.writeFileSync(p,s.replaceAll(String.fromCharCode(13)+String.fromCharCode(10),String.fromCharCode(10)));"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Confirm clean repository status",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"status",
+				"--short"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Restore VS task CRLF line endings",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const fs=require(String.fromCharCode(102,115)); const p=String.fromCharCode(46,118,115,99,111,100,101,47,116,97,115,107,115,46,106,115,111,110); const enc=String.fromCharCode(117,116,102,56); const lf=String.fromCharCode(10); const crlf=String.fromCharCode(13)+lf; let s=fs.readFileSync(p,enc).replaceAll(crlf,lf).replaceAll(lf,crlf); fs.writeFileSync(p,s);"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify repository is clean",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"status",
+				"--short"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect remaining task diff",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"diff",
+				"--ignore-space-at-eol",
+				"--stat",
+				"--",
+				".vscode/tasks.json"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect remaining task numstat",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"diff",
+				"--numstat",
+				"--",
+				".vscode/tasks.json"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Stage final VS task updates",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"add",
+				"--",
+				".vscode/tasks.json"
+			],
+			"isBackground": false,
+			"problemMatcher": []
 		}
 	]
 }
