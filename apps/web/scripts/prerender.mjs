@@ -110,13 +110,18 @@ try {
 
   const robotsPath = resolve(projectRoot, "dist", "robots.txt");
   const robots = await readFile(robotsPath, "utf8");
-  const sitemapDirective = `Sitemap: ${siteOrigin}/sitemap.xml`;
-  const robotsWithSitemap = /Sitemap:\s*\S+/i.test(robots)
-    ? robots.replace(/Sitemap:\s*\S+/i, sitemapDirective)
-    : `${robots.trimEnd()}\n\n${sitemapDirective}\n`;
+  const sitemapDirectives = [
+    `Sitemap: ${siteOrigin}/sitemap.xml`,
+    `Sitemap: ${siteOrigin}/api/posts/sitemap.xml`,
+  ].join("\n");
+  const robotsBody = robots
+    .split(/\r?\n/)
+    .filter((line) => !/^Sitemap:\s*\S+/i.test(line))
+    .join("\n")
+    .trimEnd();
   await writeFile(
     robotsPath,
-    robotsWithSitemap,
+    `${robotsBody}\n\n${sitemapDirectives}\n`,
   );
 } finally {
   await vite.close();

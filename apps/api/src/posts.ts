@@ -155,6 +155,41 @@ async function routeError(response: Response, error: unknown) {
 }
 
 export const publicPostsRouter = Router();
+publicPostsRouter.get("/sitemap.xml", async (_request: Request, response: Response) => {
+  try {
+    const { db } = getFirebaseServices();
+    const snapshot = await db.collection(collectionName)
+      .where("status", "==", "published")
+      .limit(50_000)
+      .get();
+    const siteUrl = new URL(process.env.PUBLIC_SITE_URL ?? "https://website-softhard.vercel.app");
+    if (siteUrl.protocol !== "https:" || siteUrl.pathname !== "/" || siteUrl.search || siteUrl.hash) {
+      throw new Error("PUBLIC_SITE_URL must be an HTTPS origin without a path.");
+    }
+
+    const slugs = new Set(
+      snapshot.docs
+        .map((post) => post.data().slug)
+        .filter((slug): slug is string =>
+          typeof slug === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug),
+        ),
+    );
+    const urls = [...slugs]
+      .sort()
+      .map((slug) => `  <url><loc>${siteUrl.origin}/noticias/${slug}/</loc></url>`)
+      .join("\n");
+
+    response
+      .type("application/xml")
+      .set("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=3600")
+      .send(
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+      );
+  } catch (error) {
+    await routeError(response, error);
+  }
+});
+
 publicPostsRouter.get("/", async (request: Request, response: Response) => {
   try {
     const { db } = getFirebaseServices();

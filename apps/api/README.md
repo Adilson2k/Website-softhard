@@ -21,6 +21,7 @@ The web app defaults to `/api`; the Vite development proxy forwards these reques
 | GET | `/api/auth/me` | Firebase ID token | Resolve the signed-in CMS user's server-side role |
 | GET | `/api/posts` | Public | Published posts; optional `category` query |
 | GET | `/api/posts/:slug` | Public | One published post by slug |
+| GET | `/api/posts/sitemap.xml` | Public | XML sitemap of published article URLs |
 | GET | `/api/admin/posts` | Firebase admin/editor | List posts; optional `status=draft\|published` |
 | POST | `/api/admin/posts` | Firebase admin/editor | Create a post |
 | PATCH | `/api/admin/posts/:id` | Firebase admin/editor | Update a post or publish/unpublish it |
@@ -49,6 +50,7 @@ Public submissions store name, email, optional organization and phone, interest,
 ## Configuration notes
 
 - `FIREBASE_PROJECT_ID` is required when a Firestore operation or token verification runs. No credentials are bundled with this source.
+- `PUBLIC_SITE_URL` optionally sets the HTTPS site origin used in the published-articles sitemap; defaults to `https://website-softhard.vercel.app`.
 - `CMS_ADMIN_EMAILS` accepts a comma-separated list of verified admin addresses.
 - `BLOB_READ_WRITE_TOKEN` is read only by the API. Do not prefix this token with `VITE_` or put it in the CMS environment.
 - `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` are service-account fields and must be configured as secrets for deployment.
