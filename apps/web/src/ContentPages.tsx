@@ -786,6 +786,12 @@ function PortfolioPage() {
 
   function handlePortfolioPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "mouse" || event.button !== 0) return;
+    if (
+      event.target instanceof Element &&
+      event.target.closest("a, button")
+    ) {
+      return;
+    }
 
     const track = event.currentTarget;
     dragRef.current = {
@@ -962,7 +968,14 @@ function PortfolioPage() {
                 <figcaption className="portfolio-page-caption">
                   <div>
                     <p className="section-kicker">{item.category}</p>
-                    <h3>{item.title}</h3>
+                    <h3>
+                      <a
+                        className="portfolio-page-title-link"
+                        href={`/portfolio/${item.slug}/`}
+                      >
+                        {item.title}
+                      </a>
+                    </h3>
                     <a
                       className="portfolio-page-link"
                       href={`/portfolio/${item.slug}/`}
