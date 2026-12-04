@@ -197,7 +197,7 @@ export default function BlogManager({ onEdit }: { onEdit: (postId?: string) => v
                           <Edit2 size={16} />
                         </button>
                         <button 
-                          onClick={() => window.open(`/blog/${post.slug}`, '_blank')}
+                          onClick={() => window.open(`/noticias/${encodeURIComponent(post.slug)}/`, '_blank', 'noopener,noreferrer')}
                           className="p-2 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-all"
                           title="Ver no site"
                         >

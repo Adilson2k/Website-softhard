@@ -201,6 +201,10 @@ type BlogArticle = {
   mediaUrl?: string;
   author?: string;
   publishedAt?: string | null;
+  seo?: {
+    metaTitle: string;
+    metaDescription: string;
+  };
   images?: { src: string; alt: string }[];
   paragraphs: string[];
 };
@@ -1212,6 +1216,7 @@ function articleFromApi(post: PublicPost): BlogArticle {
     mediaUrl: post.mediaUrl || undefined,
     author: post.author || "Softhard",
     publishedAt: post.publishedAt,
+    seo: post.seo,
     images,
     paragraphs,
   };
@@ -1402,9 +1407,17 @@ function BlogPostPage({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (!article) return;
-    const title = `${article.title} | Blogue Softhard`;
-    const description = article.excerpt || article.paragraphs.join(" ").slice(0, 180);
+    const title = article.seo?.metaTitle || `${article.title} | Blogue Softhard`;
+    const description = article.seo?.metaDescription || article.excerpt || article.paragraphs.join(" ").slice(0, 180);
+    const canonicalUrl = `https://website-softhard.vercel.app/noticias/${encodeURIComponent(article.slug || slug)}/`;
     document.title = title;
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
     const descriptionMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (descriptionMeta) descriptionMeta.content = description;
     const ogTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]');
@@ -1413,6 +1426,12 @@ function BlogPostPage({ slug }: { slug: string }) {
     if (ogDescription) ogDescription.content = description;
     const ogImage = document.querySelector<HTMLMetaElement>('meta[property="og:image"]');
     if (ogImage) ogImage.content = new URL(article.image, window.location.origin).toString();
+    const ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+    if (ogUrl) ogUrl.content = canonicalUrl;
+    const twitterTitle = document.querySelector<HTMLMetaElement>('meta[name="twitter:title"]');
+    if (twitterTitle) twitterTitle.content = title;
+    const twitterDescription = document.querySelector<HTMLMetaElement>('meta[name="twitter:description"]');
+    if (twitterDescription) twitterDescription.content = description;
   }, [article]);
 
   function formatDate(value?: string | null) {

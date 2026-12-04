@@ -13,6 +13,10 @@ export type PublicPost = {
   category: string;
   tags: string[];
   publishedAt: string | null;
+  seo?: {
+    metaTitle: string;
+    metaDescription: string;
+  };
 };
 
 export type LeadSubmission = {

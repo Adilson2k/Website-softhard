@@ -5,6 +5,18 @@ import { renderToString } from "react-dom/server";
 import { createServer } from "vite";
 
 const projectRoot = process.cwd();
+const configuredSiteUrl = new URL(
+  process.env.VITE_SITE_URL || "https://website-softhard.vercel.app",
+);
+if (
+  configuredSiteUrl.protocol !== "https:" ||
+  configuredSiteUrl.pathname !== "/" ||
+  configuredSiteUrl.search ||
+  configuredSiteUrl.hash
+) {
+  throw new Error("VITE_SITE_URL must be an HTTPS origin without a path.");
+}
+const siteOrigin = configuredSiteUrl.origin;
 const vite = await createServer({
   appType: "custom",
   server: { middlewareMode: true },
@@ -23,6 +35,7 @@ try {
   }
 
   async function prerenderPage(route, outputPath, metadata, robotsContent) {
+    const canonicalUrl = `${siteOrigin}${route === "/" ? "/" : `${route}/`}`;
     const renderedApp = renderToString(
       React.createElement(App, { initialPath: route }),
     );
@@ -40,6 +53,14 @@ try {
       .replace(
         /<meta\s+property="og:description"\s+content="[^"]*"\s*\/>/,
         `<meta property="og:description" content="${metadata.description}" />`,
+      )
+      .replace(
+        /<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/,
+        `<link rel="canonical" href="${canonicalUrl}" />`,
+      )
+      .replace(
+        /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/,
+        `<meta property="og:url" content="${canonicalUrl}" />`,
       )
       .replace(
         /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/,
@@ -76,6 +97,26 @@ try {
     resolve(projectRoot, "dist", "404.html"),
     pageMetadata[notFoundRoute],
     "noindex, follow",
+  );
+
+  const sitemapUrls = pageRoutes
+    .map((route) => `${siteOrigin}${route === "/" ? "/" : `${route}/`}`)
+    .map((url) => `  <url><loc>${url}</loc></url>`)
+    .join("\n");
+  await writeFile(
+    resolve(projectRoot, "dist", "sitemap.xml"),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls}\n</urlset>\n`,
+  );
+
+  const robotsPath = resolve(projectRoot, "dist", "robots.txt");
+  const robots = await readFile(robotsPath, "utf8");
+  const sitemapDirective = `Sitemap: ${siteOrigin}/sitemap.xml`;
+  const robotsWithSitemap = /Sitemap:\s*\S+/i.test(robots)
+    ? robots.replace(/Sitemap:\s*\S+/i, sitemapDirective)
+    : `${robots.trimEnd()}\n\n${sitemapDirective}\n`;
+  await writeFile(
+    robotsPath,
+    robotsWithSitemap,
   );
 } finally {
   await vite.close();

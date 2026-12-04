@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google-site-verification" content="google78174ed354598b68" />
     <script>
       (function () {
         var routes = [
@@ -39,9 +40,11 @@
       content="Conheça a Softhard, empresa de marketing corporativo e estratégia digital em Angola. Explore serviços, produtos, portfólio, actividades e oportunidades."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://website-softhard.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Softhard" />
     <meta property="og:locale" content="pt_AO" />
+    <meta property="og:url" content="https://website-softhard.vercel.app/" />
     <meta
       property="og:title"
       content="Softhard | Marketing corporativo e estratégia digital em Angola"
@@ -62,17 +65,43 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "Softhard",
-        "description": "Empresa de marketing corporativo e estratégia digital em Angola.",
-        "email": "softhard@dcinvestimentos.com",
-        "telephone": ["+244 932 799 790", "+244 956 007 537"],
-        "address": {
-          "@type": "PostalAddress",
-          "streetAddress": "Av. Lenine, Maianga, Ingombotas",
-          "addressCountry": "AO"
-        },
-        "sameAs": ["https://www.instagram.com/softhard_ao/"]
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://website-softhard.vercel.app/#organization",
+            "name": "Softhard",
+            "url": "https://website-softhard.vercel.app/",
+            "description": "Empresa angolana de marketing corporativo e estratégia digital.",
+            "email": "softhard@dcinvestimentos.com",
+            "telephone": ["+244 932 799 790"],
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Av. Lenine, Maianga, Ingombotas",
+              "addressCountry": "AO"
+            },
+            "areaServed": {
+              "@type": "Country",
+              "name": "Angola"
+            },
+            "knowsAbout": [
+              "Marketing corporativo",
+              "Estratégia digital",
+              "Comunicação",
+              "Produção audiovisual"
+            ],
+            "sameAs": ["https://www.instagram.com/softhard_ao/"]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://website-softhard.vercel.app/#website",
+            "url": "https://website-softhard.vercel.app/",
+            "name": "Softhard",
+            "inLanguage": "pt-AO",
+            "publisher": {
+              "@id": "https://website-softhard.vercel.app/#organization"
+            }
+          }
+        ]
       }
     </script>
     <title>Softhard | Marketing corporativo e estratégia digital em Angola</title>
