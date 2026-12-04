@@ -64,6 +64,320 @@
 			],
 			"isBackground": false,
 			"problemMatcher": []
+		},
+		{
+			"label": "Inspect Git worktree",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"status",
+				"--short"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "List tracked reports",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"ls-files",
+				"-z",
+				"\"*Relatorio*\"",
+				"\"*relatorio*\"",
+				"\"*To-do*\"",
+				"\"*Relatório*\""
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect relevant diffs",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"diff",
+				"--stat",
+				"&&",
+				"git",
+				"diff",
+				"--",
+				".vscode/tasks.json",
+				"apps/cms/src/components/BlogManager.tsx",
+				"apps/web/index.html",
+				"apps/web/scripts/prerender.mjs",
+				"apps/web/src/App.tsx",
+				"apps/web/src/ContentPages.tsx",
+				"apps/web/src/lib/api.ts"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect VS Code task change",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"diff",
+				"--",
+				".vscode/tasks.json"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check worktree after reports",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"status",
+				"--short"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect SEO diff summary",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"diff",
+				"--stat",
+				"--",
+				"apps/cms",
+				"apps/web"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check VS task diff size",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"diff",
+				"--numstat",
+				"--",
+				".vscode/tasks.json"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check branch status",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"branch",
+				"--show-current"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check changed files",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"diff",
+				"--name-status"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check recent commit",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"log",
+				"-1",
+				"--oneline"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Stage SEO changes and report removal",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"add",
+				"-A",
+				"--",
+				"apps/cms",
+				"apps/web",
+				"Relatorio-Status-CMS-Softhard-23-11-2026.md",
+				"Relatorio-de-execucao-Softhard-24-11-2026.txt",
+				"Relatorio-de-execucao-Softhard.md",
+				"Relatorio-de-trabalho-Softhard-27-11-2026.md",
+				"Relatorio-de-trabalho-Softhard-28-11-2026.md",
+				"Relatorio-de-trabalho-Softhard-30-11-2026.md",
+				"Relatorio-de-trabalho-Softhard-02-12-2026.md",
+				"To-do-Website-Softhard-02-12-2026.md",
+				"Relatorio-SEO-GEO-CMS-Softhard-04-12-2026.md"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Stage website and CMS changes",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"add",
+				"-A",
+				"--",
+				"apps/cms",
+				"apps/web"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Stage report deletions",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"add",
+				"-u",
+				"--",
+				"Relatorio-Status-CMS-Softhard-23-11-2026.md",
+				"Relatorio-de-execucao-Softhard-24-11-2026.txt",
+				"Relatorio-de-execucao-Softhard.md",
+				"Relatorio-de-trabalho-Softhard-27-11-2026.md",
+				"Relatorio-de-trabalho-Softhard-28-11-2026.md",
+				"Relatorio-de-trabalho-Softhard-30-11-2026.md"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect staged changes",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"diff",
+				"--cached",
+				"--stat"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check staged report changes",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"diff",
+				"--cached",
+				"--name-only",
+				"--",
+				"Relatorio*",
+				"To-do*"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Review status before commit",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"status",
+				"--short"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Commit SEO and Search Console changes",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"Add SEO, GEO, sitemap and Search Console verification",
+				"-m",
+				"Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Push main branch",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"push",
+				"origin",
+				"main"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify final worktree status",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"status",
+				"--short"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify remote commit",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"log",
+				"-1",
+				"--oneline",
+				"origin/main"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify no reports in commit",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"ls-tree",
+				"-r",
+				"--name-only",
+				"origin/main"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Compare VS tasks ignoring line endings",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"diff",
+				"--ignore-space-at-eol",
+				"--stat",
+				"--",
+				".vscode/tasks.json"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Stage VS Code tasks",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"add",
+				"--",
+				".vscode/tasks.json"
+			],
+			"isBackground": false,
+			"problemMatcher": []
 		}
 	]
 }
