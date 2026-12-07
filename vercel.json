@@ -25,7 +25,15 @@
       "destination": { "service": "cms", "path": "/" }
     },
     {
+      "source": "/cms/",
+      "destination": { "service": "cms", "path": "/" }
+    },
+    {
       "source": "/cms/:path*",
+      "destination": { "service": "cms", "path": "/:path*" }
+    },
+    {
+      "source": "/cms/:path*/",
       "destination": { "service": "cms", "path": "/:path*" }
     },
     {
