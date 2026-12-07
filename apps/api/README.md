@@ -27,8 +27,10 @@ The web app defaults to `/api`; the Vite development proxy forwards these reques
 | PATCH | `/api/admin/posts/:id` | Firebase admin/editor | Update a post or publish/unpublish it |
 | DELETE | `/api/admin/posts/:id` | Firebase admin | Delete a post |
 | POST | `/api/leads` | Public, rate-limited | Receive a contact-form request |
+| POST | `/api/applications` | Public, rate-limited | Receive a spontaneous application and optional CV (PDF/DOC/DOCX; maximum 2 MB) |
 | GET | `/api/admin/leads` | Firebase admin | List leads; optional `status` and `limit` |
 | GET | `/api/admin/leads/:id` | Firebase admin | Read a lead and its activity |
+| GET | `/api/admin/leads/:id/resume` | Firebase admin | Download an application CV from private Vercel Blob storage |
 | PATCH | `/api/admin/leads/:id` | Firebase admin | Update status, assignee, next step, follow-up date, or add a note |
 | GET | `/api/admin/users` | Firebase admin | List CMS accounts with their roles |
 | POST | `/api/admin/users` | Firebase admin | Create an email/password CMS account and assign its admin/editor role |
@@ -45,7 +47,7 @@ Posts store `title`, unique `slug`, `content`, `coverImage`, `author`, `authorId
 
 ### `leads`
 
-Public submissions store name, email, optional organization and phone, interest, message, source page, status, assignment, next step, follow-up date, timestamps, and an activity log. New requests start at `new`. Supported flow: `new → contacted → qualified → proposal → won/lost`. Lead reads and updates require an admin token. The public route is limited to five submissions per IP per 15 minutes and silently discards forms that fill the hidden honeypot field.
+Contact requests and spontaneous applications share this collection. Applications store candidate contact details, area of interest, presentation, optional portfolio URL, and the private Blob pathname and filename for an optional CV. CVs are private, never exposed in public API responses, and can only be downloaded through the admin-only resume route. New records start at `new`; lead reads and updates require an admin token. Public forms are limited to five submissions per IP per 15 minutes and silently discard forms that fill the hidden honeypot field. CVs must be valid PDF, legacy DOC, or DOCX files no larger than 2 MB after client-side best-effort optimization.
 
 ## Configuration notes
 

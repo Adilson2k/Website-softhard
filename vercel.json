@@ -30,7 +30,7 @@
     },
     {
       "source": "/noticias/:slug",
-      "destination": { "service": "web", "path": "/index.html" }
+      "destination": { "service": "web", "path": "/blog-article.html" }
     },
     {
       "source": "/(.*)",

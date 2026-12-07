@@ -30,6 +30,20 @@ export type LeadSubmission = {
   website?: string;
 };
 
+export type ApplicationSubmission = {
+  name: string;
+  email: string;
+  phone?: string;
+  interest: string;
+  portfolio?: string;
+  message: string;
+  website?: string;
+  resume?: {
+    filename: string;
+    base64: string;
+  };
+};
+
 async function responseError(response: Response, fallback: string): Promise<Error> {
   try {
     const data: unknown = await response.json();
@@ -96,4 +110,13 @@ export async function submitLead(payload: LeadSubmission): Promise<void> {
     body: JSON.stringify(payload),
   });
   if (!response.ok) throw await responseError(response, "Could not send your message.");
+}
+
+export async function submitApplication(payload: ApplicationSubmission): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/applications`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await responseError(response, "Não foi possível enviar a candidatura.");
 }

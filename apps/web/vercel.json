@@ -6,6 +6,10 @@
       "destination": "https://web-api-sh.vercel.app/api/posts/sitemap.xml"
     },
     {
+      "source": "/noticias/:slug",
+      "destination": "/blog-article.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

@@ -1,13 +1,21 @@
 import { Router, type Request, type Response } from "express";
+import { del, get, put } from "@vercel/blob";
 import { requireCmsRole } from "./auth.js";
 import { FieldValue, getFirebaseServices, Timestamp } from "./firebase.js";
 import { reportApiFailure } from "./observability.js";
+import { blobToken } from "./blob.js";
 import type { QueryDocumentSnapshot } from "firebase-admin/firestore";
 
 const collectionName = "leads";
 const leadStatuses = ["new", "contacted", "qualified", "proposal", "won", "lost"] as const;
 type LeadStatus = (typeof leadStatuses)[number];
 type JsonRecord = Record<string, unknown>;
+const maxResumeBytes = 2 * 1024 * 1024;
+const resumeTypes = {
+  pdf: { contentType: "application/pdf", signature: "%PDF-" },
+  doc: { contentType: "application/msword" },
+  docx: { contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
+} as const;
 
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -38,6 +46,8 @@ function serializeLead(id: string, data: JsonRecord) {
     phone: data.phone ?? null,
     interest: data.interest,
     message: data.message,
+    kind: data.kind === "application" ? "application" : "lead",
+    resumeFileName: typeof data.resumeFileName === "string" ? data.resumeFileName : null,
     sourcePage: data.sourcePage ?? null,
     status: data.status,
     assignedTo: data.assignedTo ?? null,
@@ -144,6 +154,41 @@ adminLeadsRouter.get("/", async (request: Request, response: Response) => {
   } catch (error) { await handleError(response, error); }
 });
 
+adminLeadsRouter.get("/:id/resume", async (request: Request, response: Response) => {
+  try {
+    const { db } = getFirebaseServices();
+    const snapshot = await db.collection(collectionName).doc(String(request.params.id)).get();
+    const data = snapshot.data() as JsonRecord | undefined;
+    const pathname = data?.resumeBlobPathname;
+    const filename = data?.resumeFileName;
+    if (!snapshot.exists || typeof pathname !== "string" || typeof filename !== "string") {
+      response.status(404).json({ error: "RESUME_NOT_FOUND", message: "No CV is attached to this application." });
+      return;
+    }
+
+    const result = await get(pathname, { access: "private", token: blobToken(), useCache: false });
+    if (!result || result.statusCode !== 200) {
+      response.status(404).json({ error: "RESUME_NOT_FOUND", message: "The CV could not be found." });
+      return;
+    }
+
+    const reader = result.stream.getReader();
+    const chunks: Buffer[] = [];
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(Buffer.from(value));
+    }
+    response
+      .setHeader("Content-Type", result.blob.contentType)
+      .setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`)
+      .setHeader("X-Content-Type-Options", "nosniff")
+      .send(Buffer.concat(chunks));
+  } catch (error) {
+    await handleError(response, error);
+  }
+});
+
 adminLeadsRouter.get("/:id", async (request: Request, response: Response) => {
   try {
     const { db } = getFirebaseServices();
@@ -242,3 +287,128 @@ adminLeadsRouter.patch("/:id", async (request: Request, response: Response) => {
     response.json(serializeLead(updated.id, updated.data() as JsonRecord));
   } catch (error) { await handleError(response, error); }
 });
+
+export const publicApplicationsRouter = Router();
+publicApplicationsRouter.post("/", async (request: Request, response: Response) => {
+  let uploadedPathname: string | undefined;
+  try {
+    if (!isRecord(request.body)) {
+      response.status(400).json({ error: "INVALID_BODY", message: "A JSON object is required." });
+      return;
+    }
+    if (typeof request.body.website === "string" && request.body.website.trim()) {
+      response.status(202).json({ received: true });
+      return;
+    }
+
+    const name = stringField(request.body.name, "name", 120, true)!;
+    const email = stringField(request.body.email, "email", 254, true)!.toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      response.status(400).json({ error: "INVALID_EMAIL", message: "Enter a valid email address." });
+      return;
+    }
+    const phone = stringField(request.body.phone, "phone", 40);
+    const interest = stringField(request.body.interest, "interest", 120, true)!;
+    const portfolio = stringField(request.body.portfolio, "portfolio", 500);
+    const message = stringField(request.body.message, "message", 5000, true)!;
+    if (message.length < 10) {
+      response.status(400).json({ error: "MESSAGE_TOO_SHORT", message: "Add a little more detail about your experience and motivation." });
+      return;
+    }
+
+    const resume = decodeResume(request.body.resume);
+    const { db } = getFirebaseServices();
+    let resumeFileName: string | null = null;
+    let resumeContentType: string | null = null;
+    if (resume) {
+      const blob = await put(`softhard/cv/${crypto.randomUUID()}.${resume.extension}`, resume.bytes, {
+        access: "private",
+        token: blobToken(),
+        contentType: resume.contentType,
+        addRandomSuffix: false,
+      });
+      uploadedPathname = blob.pathname;
+      resumeFileName = resume.filename;
+      resumeContentType = resume.contentType;
+    }
+
+    try {
+      const reference = await db.collection(collectionName).add({
+        name,
+        email,
+        company: null,
+        phone: phone || null,
+        interest: `Candidatura espontânea — ${interest}`,
+        message: [message, portfolio ? `Portfólio: ${portfolio}` : ""].filter(Boolean).join("\n\n"),
+        sourcePage: "/carreiras/",
+        kind: "application",
+        resumeBlobPathname: uploadedPathname ?? null,
+        resumeFileName,
+        resumeContentType,
+        status: "new" satisfies LeadStatus,
+        assignedTo: null,
+        nextStep: null,
+        followUpAt: null,
+        activity: [{ type: "created", at: Timestamp.now(), by: "website" }],
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      response.status(201).json({ id: reference.id, received: true });
+    } catch (error) {
+      if (uploadedPathname) {
+        try {
+          await del(uploadedPathname, { token: blobToken() });
+        } catch (cleanupError) {
+          console.error("Could not remove orphaned application CV", cleanupError instanceof Error ? cleanupError.name : "unknown error");
+        }
+      }
+      throw error;
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Firebase is not configured")) {
+      await reportApiFailure("Firebase is not configured for applications", 503, response);
+      response.status(503).json({ error: "FIREBASE_NOT_CONFIGURED", message: "The application form is temporarily unavailable." });
+      return;
+    }
+    await handleError(response, error);
+  }
+});
+
+function decodeResume(value: unknown): { bytes: Buffer; extension: keyof typeof resumeTypes; filename: string; contentType: string } | null {
+  if (value === undefined || value === null) return null;
+  if (!isRecord(value)) {
+    throw Object.assign(new Error("The CV attachment is invalid."), { status: 400 });
+  }
+  const filename = stringField(value.filename, "resume.filename", 180, true)!
+    .replace(/[\\/\u0000-\u001f]/g, "_");
+  const extension = filename.split(".").pop()?.toLowerCase();
+  if (extension !== "pdf" && extension !== "doc" && extension !== "docx") {
+    throw Object.assign(new Error("Attach a PDF, DOC, or DOCX file."), { status: 400 });
+  }
+  const encoded = stringField(value.base64, "resume.base64", Math.ceil(maxResumeBytes * 4 / 3) + 8, true)!;
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+    throw Object.assign(new Error("The CV attachment is invalid."), { status: 400 });
+  }
+  const bytes = Buffer.from(encoded, "base64");
+  if (bytes.length === 0) {
+    throw Object.assign(new Error("The CV file is empty."), { status: 400 });
+  }
+  if (bytes.length > maxResumeBytes) {
+    throw Object.assign(new Error("The CV must be 2 MB or smaller after compression."), { status: 413 });
+  }
+
+  const signature = bytes.subarray(0, 8);
+  const hasPdfSignature = bytes.subarray(0, 5).toString("ascii") === resumeTypes.pdf.signature;
+  const hasDocSignature = signature.equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]));
+  const hasDocxSignature = signature.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+  const matchesType = extension === "pdf" ? hasPdfSignature : extension === "doc" ? hasDocSignature : hasDocxSignature;
+  if (!matchesType) {
+    throw Object.assign(new Error("The file contents do not match its PDF, DOC, or DOCX extension."), { status: 400 });
+  }
+  return {
+    bytes,
+    extension,
+    filename,
+    contentType: resumeTypes[extension].contentType,
+  };
+}

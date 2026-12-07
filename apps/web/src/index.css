@@ -4303,6 +4303,19 @@ button {
   resize: vertical;
 }
 
+.lead-form input[type="file"] {
+  min-height: 0;
+  padding: 10px;
+  cursor: pointer;
+}
+
+.lead-form-help {
+  color: #77716b;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
 .lead-form input:focus-visible,
 .lead-form select:focus-visible,
 .lead-form textarea:focus-visible {
@@ -4370,6 +4383,11 @@ button {
 .lead-form-footer button:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 20px #e5322438;
+}
+
+.lead-form-footer button:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
 
 .contact-details {

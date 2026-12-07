@@ -22,7 +22,8 @@ import {
   type ReactNode,
 } from "react";
 import { isBlogPostRoute, type AppRoute, type PageRoute } from "./routes";
-import { getPublicPost, getPublicPosts, submitLead, type PublicPost } from "./lib/api";
+import { getPublicPost, getPublicPosts, submitApplication, submitLead, type PublicPost } from "./lib/api";
+import { prepareResumeFile, resumeToBase64 } from "./lib/resume";
 
 type PortfolioFormat = "projects-campaigns" | "event-coverage" | "audiovisual-production" | "digital-communication";
 
@@ -1251,10 +1252,10 @@ function ArticleReadMore({ post }: { post: BlogArticle }) {
 
 function NewsPage() {
   const [activeCategory, setActiveCategory] = useState("Todos");
-  const [posts, setPosts] = useState<BlogArticle[]>(import.meta.env.DEV ? blogPosts : []);
+  const [posts, setPosts] = useState<BlogArticle[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadMessage, setLoadMessage] = useState("");
-  const [showingDemo, setShowingDemo] = useState(import.meta.env.DEV);
+  const [showingDemo, setShowingDemo] = useState(false);
   const [visibleCount, setVisibleCount] = useState(6);
 
   useEffect(() => {
@@ -1548,7 +1549,7 @@ function CareersPage() {
       <section className="page-shell inner-section lead-contact-section careers-application-section">
         <div className="inner-section-heading" data-reveal>
           <p className="section-kicker">
-            <span>02</span> / CANDIDATURA ESPONT?NEA
+            <span>02</span> / CANDIDATURA ESPONTÂNEA
           </p>
           <h2 className="section-heading">
             Vamos conhecer <span>o seu talento.</span>
@@ -1566,16 +1567,45 @@ function CareersPage() {
 }
 
 function CareersApplicationForm() {
-  const [submitted, setSubmitted] = useState(false);
+  const [submissionState, setSubmissionState] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [submissionMessage, setSubmissionMessage] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    event.currentTarget.reset();
-    setSubmitted(true);
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    setSubmissionState("sending");
+    setSubmissionMessage("A preparar e enviar a candidatura…");
+    try {
+      const selectedResume = fields.get("resume");
+      const resume = selectedResume instanceof File && selectedResume.size > 0
+        ? await prepareResumeFile(selectedResume)
+        : undefined;
+      await submitApplication({
+        name: String(fields.get("name") ?? ""),
+        email: String(fields.get("email") ?? ""),
+        phone: String(fields.get("phone") ?? ""),
+        interest: String(fields.get("interest") ?? ""),
+        portfolio: String(fields.get("portfolio") ?? ""),
+        message: String(fields.get("message") ?? ""),
+        website: String(fields.get("website") ?? ""),
+        ...(resume ? { resume: { filename: resume.name, base64: await resumeToBase64(resume) } } : {}),
+      });
+      form.reset();
+      setSubmissionState("success");
+      setSubmissionMessage("Candidatura recebida. A equipa Softhard entrará em contacto consigo.");
+    } catch (error) {
+      setSubmissionState("error");
+      setSubmissionMessage(error instanceof Error ? error.message : "Não foi possível enviar agora. Tente novamente.");
+    }
   }
 
   return (
-    <form className="lead-form" onSubmit={handleSubmit}>
+    <form aria-busy={submissionState === "sending"} className="lead-form" onSubmit={handleSubmit}>
+      <label aria-hidden="true" className="lead-honeypot">
+        Website
+        <input autoComplete="off" name="website" tabIndex={-1} />
+      </label>
       <div className="lead-form-grid">
         <label>
           Nome completo
@@ -1626,15 +1656,28 @@ function CareersApplicationForm() {
             placeholder="Conte-nos sobre a sua experiência e motivação."
           />
         </label>
+        <label className="lead-form-wide">
+          CV (PDF, DOC ou DOCX; até 2 MB)
+          <input
+            accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            name="resume"
+            type="file"
+          />
+          <span className="lead-form-help">
+            Opcional. Ficheiros maiores são optimizados localmente; o CV é guardado de forma privada e só fica acessível à equipa autorizada.
+          </span>
+        </label>
       </div>
       <div className="lead-form-footer">
-        <p aria-live="polite" className="lead-form-status" role="status">
-          {submitted
-            ? "Candidatura simulada. Nenhum dado foi enviado ou guardado."
-            : "Formulário demonstrativo: os dados não são enviados nem guardados."}
+        <p
+          aria-live="polite"
+          className={`lead-form-status${submissionState === "error" ? " is-error" : ""}`}
+          role={submissionState === "error" ? "alert" : "status"}
+        >
+          {submissionMessage || "Envie a sua candidatura espontânea para a equipa Softhard."}
         </p>
-        <button type="submit">
-          Enviar candidatura <ArrowRight aria-hidden="true" size={17} />
+        <button disabled={submissionState === "sending"} type="submit">
+          {submissionState === "sending" ? "A enviar…" : "Enviar candidatura"} <ArrowRight aria-hidden="true" size={17} />
         </button>
       </div>
     </form>

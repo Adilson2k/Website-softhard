@@ -4,7 +4,7 @@ import express, { type ErrorRequestHandler } from "express";
 import * as rateLimit from "express-rate-limit";
 import { randomUUID } from "node:crypto";
 import { blobRouter } from "./blob.js";
-import { adminLeadsRouter, publicLeadsRouter } from "./leads.js";
+import { adminLeadsRouter, publicApplicationsRouter, publicLeadsRouter } from "./leads.js";
 import { reportApiFailure } from "./observability.js";
 import { adminPostsRouter, publicPostsRouter } from "./posts.js";
 import { sessionRouter } from "./session.js";
@@ -48,7 +48,6 @@ app.use((request, response, next) => {
 
   corsMiddleware(request, response, next);
 });
-app.use(express.json({ limit: "64kb" }));
 app.use("/api/blob", express.raw({ type: ["image/jpeg", "image/png", "image/webp", "image/gif"], limit: "10mb" }), blobRouter);
 
 app.get("/api/health", (_request, response) => {
@@ -66,6 +65,16 @@ const leadSubmissionLimit = rateLimit.rateLimit({
   message: { error: "RATE_LIMITED", message: "Too many submissions. Try again later." },
 });
 
+const applicationSubmissionLimit = rateLimit.rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "RATE_LIMITED", message: "Too many applications. Try again later." },
+});
+
+app.use("/api/applications", applicationSubmissionLimit, express.json({ limit: "3mb" }), publicApplicationsRouter);
+app.use(express.json({ limit: "64kb" }));
 app.use("/api/posts", publicPostsRouter);
 app.use("/api/auth", sessionRouter);
 app.use("/api/admin/posts", adminPostsRouter);
@@ -84,8 +93,8 @@ const errorHandler: ErrorRequestHandler = async (error, _request, response, _nex
     await reportApiFailure("Unhandled API error", status, response);
   }
   response.status(status).json({
-    error: status === 400 ? "INVALID_JSON" : status === 403 ? "ORIGIN_NOT_ALLOWED" : "INTERNAL_ERROR",
-    message: status === 400 ? "Request body must contain valid JSON." : status === 403 ? "This origin is not allowed." : "The request could not be completed.",
+    error: status === 400 ? "INVALID_JSON" : status === 403 ? "ORIGIN_NOT_ALLOWED" : status === 413 ? "PAYLOAD_TOO_LARGE" : "INTERNAL_ERROR",
+    message: status === 400 ? "Request body must contain valid JSON." : status === 403 ? "This origin is not allowed." : status === 413 ? "The application payload is too large." : "The request could not be completed.",
   });
 };
 app.use(errorHandler);

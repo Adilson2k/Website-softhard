@@ -229,6 +229,22 @@ export async function apiRequest<T = unknown>(path: string, init: RequestInit = 
   return payload as T;
 }
 
+export async function downloadLeadResume(id: string, filename: string): Promise<void> {
+  const headers = new Headers();
+  headers.set("Authorization", `Bearer ${await getIdToken()}`);
+  const response = await fetch(`${apiBase}/admin/leads/${encodeURIComponent(id)}/resume`, { headers });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+    throw new Error(typeof payload.message === "string" ? payload.message : "Não foi possível descarregar o CV.");
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export async function getCmsRole(): Promise<CmsRole> {
   const result = await apiRequest<{ role: CmsRole }>("/auth/me");
   return result.role;

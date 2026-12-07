@@ -11,7 +11,7 @@ function fail(response: Response, status: number, error: string, message: string
   response.status(status).json({ error, message });
 }
 
-function blobToken() {
+export function blobToken() {
   const token = process.env.BLOB_READ_WRITE_TOKEN;
   if (!token) throw Object.assign(new Error("Blob storage is not configured."), { status: 503 });
   return token;

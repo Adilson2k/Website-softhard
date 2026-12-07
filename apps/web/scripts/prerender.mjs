@@ -18,13 +18,14 @@ if (
 }
 const siteOrigin = configuredSiteUrl.origin;
 const vite = await createServer({
+  mode: "production",
   appType: "custom",
   server: { middlewareMode: true },
 });
 
 try {
   const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
-  const { notFoundRoute, pageMetadata, pageRoutes } =
+  const { notFoundRoute, pageMetadata, pageRoutes, getPageMetadata } =
     await vite.ssrLoadModule("/src/routes.ts");
   const templatePath = resolve(projectRoot, "dist/index.html");
   const template = await readFile(templatePath, "utf8");
@@ -34,12 +35,18 @@ try {
     throw new Error("Could not find the #root element in dist/index.html");
   }
 
-  async function prerenderPage(route, outputPath, metadata, robotsContent) {
+  async function prerenderPage(
+    route,
+    outputPath,
+    metadata,
+    robotsContent,
+    { omitCanonical = false } = {},
+  ) {
     const canonicalUrl = `${siteOrigin}${route === "/" ? "/" : `${route}/`}`;
     const renderedApp = renderToString(
       React.createElement(App, { initialPath: route }),
     );
-    const html = template
+    let html = template
       .replace(rootPlaceholder, `<div id="root">${renderedApp}</div>`)
       .replace(/<title>.*?<\/title>/, `<title>${metadata.title}</title>`)
       .replace(
@@ -75,6 +82,12 @@ try {
         `<meta name="robots" content="${robotsContent}" />`,
       );
 
+    if (omitCanonical) {
+      html = html
+        .replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/, "")
+        .replace(/<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/, "");
+    }
+
     await mkdir(dirname(outputPath), { recursive: true });
     await writeFile(outputPath, html);
   }
@@ -97,6 +110,15 @@ try {
     resolve(projectRoot, "dist", "404.html"),
     pageMetadata[notFoundRoute],
     "noindex, follow",
+  );
+
+  const dynamicArticleRoute = "/noticias/artigo-dinamico";
+  await prerenderPage(
+    dynamicArticleRoute,
+    resolve(projectRoot, "dist", "blog-article.html"),
+    getPageMetadata(dynamicArticleRoute),
+    "index, follow, max-image-preview:large",
+    { omitCanonical: true },
   );
 
   const sitemapUrls = pageRoutes
