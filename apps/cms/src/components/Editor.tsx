@@ -451,7 +451,7 @@ export default function Editor({ postId, onBack, onSave }: EditorProps) {
                     <div className="flex items-center gap-1.5">
                       <LinkIcon size={14} />
                       <span>URL:</span>
-                      <span className="text-zinc-600 font-mono">/blog/{slug}</span>
+                      <span className="text-zinc-600 font-mono">/noticias/{slug}/</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <ImageIcon size={14} />
@@ -583,7 +583,7 @@ export default function Editor({ postId, onBack, onSave }: EditorProps) {
                     <div className="p-4 bg-zinc-50 rounded-xl border border-zinc-100 space-y-2">
                       <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Google Preview</p>
                       <p className="text-blue-600 text-lg font-medium truncate">{metaTitle || title || "Título do Artigo"}</p>
-                      <p className="text-emerald-700 text-xs truncate">https://cms.zolangola.com/blog/{slug}</p>
+                      <p className="text-emerald-700 text-xs truncate">https://website-softhard.vercel.app/noticias/{encodeURIComponent(slug)}/</p>
                       <p className="text-zinc-500 text-xs line-clamp-2">{metaDescription || "Escreve uma meta description para apareceres melhor nos resultados de pesquisa."}</p>
                     </div>
                   </div>

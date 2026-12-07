@@ -38,7 +38,7 @@ Pop-Location
 ## API
 
 - `GET /api/health`: verifica se a API está ativa.
-- `GET /api/posts` e `GET /api/posts/:slug`: artigos publicados do blogue.
+- `GET /api/posts` e `GET /api/posts/:slug`: artigos publicados nas notícias.
 - `/api/admin/posts`: gestão de artigos com token Firebase (admin/editor).
 - `POST /api/leads`: recebe pedidos do formulário de contactos, valida-os e limita o volume de submissões.
 - `/api/admin/leads`: consulta e acompanha pedidos no funil (admin).
@@ -66,9 +66,9 @@ Para executar localmente com o CLI do Vercel instalado e autenticado, use `verce
 ## SEO
 
 - Conteúdo principal pré-renderizado em cada rota institucional, incluindo páginas individuais de serviços (`/servicos/*`) e projectos (`/portfolio/*`), para indexação sem depender da execução inicial do JavaScript.
-- O Portfólio apresenta os trabalhos numa galeria horizontal acessível por arrasto, toque, teclado e controlos; cada trabalho tem uma página própria. O Blogue em `/noticias` permite filtrar e expandir artigos por tema.
+- O Portfólio apresenta os trabalhos numa galeria horizontal acessível por arrasto, toque, teclado e controlos; cada trabalho tem uma página própria. As Notícias em `/noticias` permitem filtrar e explorar artigos por tema.
 - O formulário de contactos envia pedidos para a API; a gravação no Firestore exige a configuração de Firebase Admin.
-- A página de Carreiras apresenta as áreas profissionais da Softhard e um formulário de candidatura espontânea demonstrativo, sem envio ou armazenamento de dados.
+- A página de Talentos apresenta as áreas profissionais da Softhard e recebe candidaturas espontâneas com CV opcional em PDF, DOC ou DOCX.
 - A página `404.html` apresenta o erro para endereços desconhecidos e usa `noindex` para evitar que seja indexada como conteúdo.
 - Título, descrição, Open Graph, Twitter Cards, dados estruturados `Organization`, hierarquia semântica e `robots.txt`.
 - Idioma definido como português de Angola (`pt-AO`); contactos empresariais e Instagram incluídos nos dados estruturados.

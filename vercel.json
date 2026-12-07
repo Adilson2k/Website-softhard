@@ -15,6 +15,18 @@
       "entrypoint": "src/index.ts"
     }
   },
+  "redirects": [
+    { "source": "/carreiras", "destination": "/talentos/", "permanent": true },
+    { "source": "/carreiras/", "destination": "/talentos/", "permanent": true },
+    { "source": "/blog", "destination": "/noticias/", "permanent": true },
+    { "source": "/blog/", "destination": "/noticias/", "permanent": true },
+    { "source": "/blogue", "destination": "/noticias/", "permanent": true },
+    { "source": "/blogue/", "destination": "/noticias/", "permanent": true },
+    { "source": "/blog/:slug", "destination": "/noticias/:slug/", "permanent": true },
+    { "source": "/blog/:slug/", "destination": "/noticias/:slug/", "permanent": true },
+    { "source": "/blogue/:slug", "destination": "/noticias/:slug/", "permanent": true },
+    { "source": "/blogue/:slug/", "destination": "/noticias/:slug/", "permanent": true }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

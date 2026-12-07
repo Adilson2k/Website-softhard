@@ -2,6 +2,12 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/blog", "destination": "https://website-softhard.vercel.app/noticias/", "permanent": true },
+    { "source": "/blog/", "destination": "https://website-softhard.vercel.app/noticias/", "permanent": true },
+    { "source": "/blog/:slug", "destination": "https://website-softhard.vercel.app/noticias/:slug/", "permanent": true },
+    { "source": "/blog/:slug/", "destination": "https://website-softhard.vercel.app/noticias/:slug/", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ],

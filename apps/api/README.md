@@ -1,6 +1,6 @@
 # Softhard CMS API
 
-Express API for the institutional blog and contact-lead workflow. Firestore access stays on the server through Firebase Admin; never commit service-account files or credentials.
+Express API for institutional news articles and contact-lead workflows. Firestore access stays on the server through Firebase Admin; never commit service-account files or credentials.
 
 ## Local setup
 
@@ -54,7 +54,7 @@ Contact requests and spontaneous applications share this collection. Application
 - `FIREBASE_PROJECT_ID` is required when a Firestore operation or token verification runs. No credentials are bundled with this source.
 - `PUBLIC_SITE_URL` optionally sets the HTTPS site origin used in the published-articles sitemap; defaults to `https://website-softhard.vercel.app`.
 - `CMS_ADMIN_EMAILS` accepts a comma-separated list of verified admin addresses.
-- `BLOB_READ_WRITE_TOKEN` is read only by the API. Do not prefix this token with `VITE_` or put it in the CMS environment.
+- `BLOB_READ_WRITE_TOKEN` is the public Blob store token used for CMS images. `BLOB_PRIVATE_READ_WRITE_TOKEN` is the token for a separate Blob store configured with private access and used for CVs. Do not prefix either token with `VITE_` or put them in the CMS environment.
 - `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` are service-account fields and must be configured as secrets for deployment.
 - Never commit service-account credentials or add their values to `.env.example`.
 - `FIREBASE_SERVICE_ACCOUNT_JSON` is also supported as a deployment secret; Application Default Credentials are used only when neither service-account configuration is supplied.

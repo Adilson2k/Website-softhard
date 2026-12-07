@@ -3,7 +3,7 @@ import { del, get, put } from "@vercel/blob";
 import { requireCmsRole } from "./auth.js";
 import { FieldValue, getFirebaseServices, Timestamp } from "./firebase.js";
 import { reportApiFailure } from "./observability.js";
-import { blobToken } from "./blob.js";
+import { privateBlobToken } from "./blob.js";
 import type { QueryDocumentSnapshot } from "firebase-admin/firestore";
 
 const collectionName = "leads";
@@ -166,7 +166,7 @@ adminLeadsRouter.get("/:id/resume", async (request: Request, response: Response)
       return;
     }
 
-    const result = await get(pathname, { access: "private", token: blobToken(), useCache: false });
+    const result = await get(pathname, { access: "private", token: privateBlobToken(), useCache: false });
     if (!result || result.statusCode !== 200) {
       response.status(404).json({ error: "RESUME_NOT_FOUND", message: "The CV could not be found." });
       return;
@@ -323,7 +323,7 @@ publicApplicationsRouter.post("/", async (request: Request, response: Response) 
     if (resume) {
       const blob = await put(`softhard/cv/${crypto.randomUUID()}.${resume.extension}`, resume.bytes, {
         access: "private",
-        token: blobToken(),
+        token: privateBlobToken(),
         contentType: resume.contentType,
         addRandomSuffix: false,
       });
@@ -340,7 +340,7 @@ publicApplicationsRouter.post("/", async (request: Request, response: Response) 
         phone: phone || null,
         interest: `Candidatura espontânea — ${interest}`,
         message: [message, portfolio ? `Portfólio: ${portfolio}` : ""].filter(Boolean).join("\n\n"),
-        sourcePage: "/carreiras/",
+        sourcePage: "/talentos/",
         kind: "application",
         resumeBlobPathname: uploadedPathname ?? null,
         resumeFileName,
@@ -357,7 +357,7 @@ publicApplicationsRouter.post("/", async (request: Request, response: Response) 
     } catch (error) {
       if (uploadedPathname) {
         try {
-          await del(uploadedPathname, { token: blobToken() });
+          await del(uploadedPathname, { token: privateBlobToken() });
         } catch (cleanupError) {
           console.error("Could not remove orphaned application CV", cleanupError instanceof Error ? cleanupError.name : "unknown error");
         }

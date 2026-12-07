@@ -209,6 +209,29 @@ button {
   content: "";
 }
 
+.nav-ops-cta {
+  display: inline-flex;
+  min-height: 42px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 7px;
+  background: var(--brand-gradient);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.nav-ops-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px #e7482b2e;
+}
+
 .menu-toggle {
   display: none;
   width: 48px;
@@ -1069,6 +1092,33 @@ button {
   color: #ffffffdf;
   font-size: 14px;
   line-height: 1.75;
+}
+
+.product-spotlight-description {
+  max-width: 520px;
+  margin: 17px 0 24px;
+  color: #ffffffdf;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.product-spotlight-description h4 {
+  margin: 0 0 14px;
+  color: #fff;
+  font-size: clamp(20px, 2.4vw, 28px);
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.product-spotlight-description p {
+  margin: 0 0 13px;
+}
+
+.product-spotlight-description strong {
+  display: block;
+  margin-top: 16px;
+  color: #fff;
+  font-size: 14px;
 }
 
 .product-spotlight-copy a {
@@ -3149,18 +3199,18 @@ button {
   }
 }
 
-.inner-careers {
+.inner-talents {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 48px;
 }
 
-.inner-careers .section-heading {
+.inner-talents .section-heading {
   margin-top: 20px;
 }
 
-.inner-careers .section-intro {
+.inner-talents .section-intro {
   max-width: 670px;
   margin-top: 18px;
 }
@@ -4064,7 +4114,7 @@ button {
 }
 
 .news-icon,
-.careers-icon {
+.talents-icon {
   display: grid;
   width: 56px;
   height: 56px;
@@ -4139,11 +4189,11 @@ button {
   white-space: nowrap;
 }
 
-.careers-section {
+.talents-section {
   padding-bottom: 18px;
 }
 
-.careers-panel {
+.talents-panel {
   display: grid;
   grid-template-columns: 65px minmax(0, 1fr) auto;
   align-items: center;
@@ -4154,15 +4204,15 @@ button {
   background: #fff;
 }
 
-.careers-icon {
+.talents-icon {
   color: #f06439;
 }
 
-.careers-copy .section-kicker {
+.talents-copy .section-kicker {
   margin-bottom: 12px;
 }
 
-.careers-copy h2 {
+.talents-copy h2 {
   max-width: 680px;
   margin: 0;
   font-size: clamp(22px, 2.4vw, 32px);
@@ -4170,14 +4220,14 @@ button {
   letter-spacing: -0.045em;
 }
 
-.careers-copy > p:last-child {
+.talents-copy > p:last-child {
   margin: 10px 0 0;
   color: #756f69;
   font-size: 13px;
   line-height: 1.65;
 }
 
-.careers-link {
+.talents-link {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -4187,7 +4237,7 @@ button {
   white-space: nowrap;
 }
 
-.careers-link:hover {
+.talents-link:hover {
   color: var(--brand-red);
 }
 
@@ -4688,6 +4738,10 @@ a.contact-item:hover {
     padding: 13px 4px;
   }
 
+  .nav-ops-cta {
+    width: 100%;
+  }
+
   .hero-section {
     min-height: clamp(580px, calc(100svh - 74px), 760px);
   }
@@ -4918,7 +4972,7 @@ a.contact-item:hover {
 
   .inner-story,
   .inner-contact,
-  .inner-careers,
+  .inner-talents,
   .service-detail-section,
   .lead-contact-section {
     grid-template-columns: 1fr;
@@ -5131,19 +5185,19 @@ a.contact-item:hover {
     border-radius: 12px;
   }
 
-  .careers-panel {
+  .talents-panel {
     grid-template-columns: 50px minmax(0, 1fr);
     gap: 17px;
     padding: 25px 20px;
   }
 
-  .careers-icon {
+  .talents-icon {
     width: 46px;
     height: 46px;
     border-radius: 12px;
   }
 
-  .careers-link {
+  .talents-link {
     grid-column: 2;
   }
 
@@ -5237,11 +5291,11 @@ a.contact-item:hover {
     grid-template-columns: 1fr;
   }
 
-  .careers-panel {
+  .talents-panel {
     grid-template-columns: 1fr;
   }
 
-  .careers-link {
+  .talents-link {
     grid-column: 1;
   }
 

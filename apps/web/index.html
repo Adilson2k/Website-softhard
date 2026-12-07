@@ -13,16 +13,34 @@
           "/servicos/marketing-corporativo",
           "/servicos/conteudo-e-criatividade",
           "/servicos/solucoes-tecnologicas",
-          "/produtos",
+          "/productos",
           "/portfolio",
           "/portfolio/acqua-eta",
           "/portfolio/visita-de-campo",
           "/portfolio/corrida-odebrecht",
           "/noticias",
-          "/carreiras",
+          "/talentos",
           "/contactos",
         ];
         var path = window.location.pathname;
+        var legacyPath = path.replace(/\/+$/, "") || "/";
+        var legacyRedirects = {
+          "/carreiras": "/talentos/",
+          "/blog": "/noticias/",
+          "/blogue": "/noticias/",
+        };
+        var legacyPost = legacyPath.match(
+          /^\/(?:blog|blogue)\/([a-z0-9]+(?:-[a-z0-9]+)*)$/,
+        );
+        var legacyDestination =
+          legacyRedirects[legacyPath] ||
+          (legacyPost ? "/noticias/" + legacyPost[1] + "/" : null);
+        if (legacyDestination) {
+          window.location.replace(
+            legacyDestination + window.location.search + window.location.hash,
+          );
+          return;
+        }
         if (routes.indexOf(path) !== -1) {
           window.location.replace(path + "/" + window.location.search + window.location.hash);
         }
@@ -37,7 +55,7 @@
     />
     <meta
       name="description"
-      content="Conheça a Softhard, empresa de marketing corporativo e estratégia digital em Angola. Explore serviços, produtos, portfólio, actividades e oportunidades."
+      content="Conheça a Softhard, empresa de marketing corporativo e estratégia digital em Angola. Explore serviços, productos, portfólio, actividades e oportunidades."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://website-softhard.vercel.app/" />
@@ -51,7 +69,7 @@
     />
     <meta
       property="og:description"
-      content="Marketing corporativo e estratégia digital para organizações em Angola. Conheça os serviços, produtos, portfólio e actividades da Softhard."
+      content="Marketing corporativo e estratégia digital para organizações em Angola. Conheça os serviços, productos, portfólio e actividades da Softhard."
     />
     <meta name="twitter:card" content="summary" />
     <meta
@@ -60,7 +78,7 @@
     />
     <meta
       name="twitter:description"
-      content="Marketing corporativo e estratégia digital para organizações em Angola. Conheça os serviços, produtos, portfólio e actividades da Softhard."
+      content="Marketing corporativo e estratégia digital para organizações em Angola. Conheça os serviços, productos, portfólio e actividades da Softhard."
     />
     <script type="application/ld+json">
       {

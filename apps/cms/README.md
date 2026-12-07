@@ -1,6 +1,6 @@
 ﻿# Softhard CMS
 
-Frontend de gestão do blogue e dos pedidos recebidos pelo site. O CMS usa Firebase Authentication no navegador para o login Google e envia as operações editoriais para a API Express; não acede directamente ao Firestore.
+Frontend de gestão das notícias e dos pedidos recebidos pelo site. O CMS usa Firebase Authentication no navegador para o login Google e envia as operações editoriais para a API Express; não acede directamente ao Firestore.
 
 ## Desenvolvimento
 

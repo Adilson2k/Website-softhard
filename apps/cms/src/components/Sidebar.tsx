@@ -25,7 +25,7 @@ interface SidebarProps {
 
 const navItems = [
   { id: "dashboard" as View, label: "Dashboard", icon: LayoutDashboard },
-  { id: "blog" as View, label: "Blog", icon: Newspaper },
+  { id: "blog" as View, label: "Notícias", icon: Newspaper },
   { id: "leads" as View, label: "Pedidos", icon: Mail },
 ];
 

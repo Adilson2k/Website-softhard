@@ -17,6 +17,12 @@ export function blobToken() {
   return token;
 }
 
+export function privateBlobToken() {
+  const token = process.env.BLOB_PRIVATE_READ_WRITE_TOKEN;
+  if (!token) throw Object.assign(new Error("Private Blob storage is not configured."), { status: 503 });
+  return token;
+}
+
 export const blobRouter = Router();
 blobRouter.use(requireCmsRole("admin", "editor"));
 

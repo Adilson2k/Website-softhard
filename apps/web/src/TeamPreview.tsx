@@ -4,13 +4,13 @@ import { ChevronLeft, ChevronRight, Instagram, X } from "lucide-react";
 const team = [
   {
     name: "Denilson Costa",
-    role: "CEO",
+    role: "Director Geral",
     image: "/team/ceo-softhard.jpg",
     instagram: "https://www.instagram.com/denilson__costa/",
   },
   {
     name: "Vanessa Costa",
-    role: "Directora de RH",
+    role: "Directora de Recursos Humanos",
     image: "/team/Vanessa_Costa.jpg",
     instagram: "https://www.instagram.com/vanessa_vilhenarh/",
   },
@@ -22,13 +22,13 @@ const team = [
   },
   {
     name: "Husmane André",
-    role: "Coordenador de Operações",
+    role: "Coordenador de Operações de Marketing & CRM",
     image: "/team/Josue_muanza.jpg",
     instagram: "https://www.instagram.com/husmane_andre30/",
   },
   {
     name: "Josué Muanza",
-    role: "Coordenador de Artes Gráficas",
+    role: "Coordenador de Criações Gráficas",
     image: "/team/Josue_muanza.jpg",
     instagram: "https://www.instagram.com/josue.muanza.378/",
   },
@@ -61,11 +61,11 @@ export default function TeamPreview() {
           <div className="team-heading" data-reveal>
             <div>
               <p className="section-kicker">SOFTHARD / PESSOAS</p>
-              <h2 className="section-heading" id="team-title">As pessoas por trás <span>do trabalho.</span></h2>
+              <h2 className="section-heading" id="team-title">Quem traça o rumo e conduz <span>a visão.</span></h2>
             </div>
-            <p className="team-intro">Conheça a equipa que orienta e concretiza o trabalho da Softhard.</p>
+            <p className="team-intro">Conheça a equipa que orienta e concretiza o trabalho da SOFTHARD.</p>
           </div>
-          <div className="team-roster" aria-label="Equipa Softhard">
+          <div className="team-roster" aria-label="Equipa SOFTHARD">
             {team.map((person, index) => (
               <button className="team-member-card" key={person.name} onClick={() => setActiveIndex(index)} type="button" aria-label={`Ver perfil de ${person.name}, ${person.role}`}>
                 <span className="team-member-portrait" aria-hidden="true">

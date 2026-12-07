@@ -131,7 +131,7 @@ export const clientNames = [
 export const serviceItems = [
   {
     slug: "estrategia-digital",
-    category: "ESTRAT?GIA",
+    category: "ESTRATÉGIA",
     title: "Estratégia digital",
     description:
       "Planeamento orientado por objectivos para aproximar marcas, pessoas e canais digitais.",
@@ -147,7 +147,7 @@ export const serviceItems = [
   {
     slug: "marketing-corporativo",
     category: "MARKETING",
-    title: "Marketing corporativo",
+    title: "Gestão de Marketing Institucional",
     description:
       "Comunicação integrada para reforçar a presença, a mensagem e a reputação da sua organização.",
     image: "/odebrecht-corrida.jpg",
@@ -162,7 +162,7 @@ export const serviceItems = [
   {
     slug: "conteudo-e-criatividade",
     category: "CRIATIVIDADE",
-    title: "Conteúdo e criatividade",
+    title: "Cobertura de Eventos Corporativos",
     description:
       "Ideias e conteúdos consistentes com a identidade e os objectivos de cada marca.",
     image: "/acqua-eta.jpg",
@@ -298,9 +298,11 @@ function PageLink({
 export function ProductSpotlight({
   href,
   actionLabel,
+  description,
 }: {
   href: string;
   actionLabel: string;
+  description?: ReactNode;
 }) {
   return (
     <article className="product-spotlight" data-reveal>
@@ -316,11 +318,13 @@ export function ProductSpotlight({
       <div className="product-spotlight-copy">
         <p className="section-kicker">PRODUTO SOFTHARD</p>
         <h3>OPS</h3>
-        <p>
-          Uma solução tecnológica do portefólio Softhard. Peça uma apresentação
-          para conhecer as suas funcionalidades e perceber o enquadramento para
-          a sua organização.
-        </p>
+        {description ?? (
+          <p>
+            Uma solução tecnológica do portefólio Softhard. Peça uma apresentação
+            para conhecer as suas funcionalidades e perceber o enquadramento para
+            a sua organização.
+          </p>
+        )}
         <a href={href}>
           {actionLabel} <ArrowRight aria-hidden="true" size={17} />
         </a>
@@ -698,21 +702,21 @@ function ProductsPage() {
   return (
     <>
       <PageIntro
-        eyebrow="Produtos Softhard"
+        eyebrow="Productos Softhard"
         title="Ferramentas criadas"
         highlight="para fazer mais."
-        description="Conheça os produtos Softhard e as soluções que fazem parte do nosso ecossistema."
+        description="Conheça os productos Softhard e as soluções que fazem parte do nosso ecossistema."
       />
       <section className="page-shell inner-section products-page-section">
         <div className="inner-section-heading" data-reveal>
           <p className="section-kicker">
-            <span>01</span> / PRODUTOS
+            <span>01</span> / PRODUCTOS
           </p>
           <h2 className="section-heading">
             Tecnologia com <span>identidade Softhard.</span>
           </h2>
           <p className="section-intro">
-            Damos destaque ao OPS, produto tecnológico da Softhard. Peça uma
+            Damos destaque ao OPS, producto tecnológico da Softhard. Peça uma
             apresentação para conhecer melhor a solução.
           </p>
         </div>
@@ -723,7 +727,7 @@ function ProductsPage() {
         <div className="product-related-note" data-reveal>
           <div>
             <p className="section-kicker">OUTRAS SOLU??ESES</p>
-            <h3>Produtos relacionados com Marketing</h3>
+            <h3>Productos relacionados com Marketing</h3>
             <p>
               Fale connosco para conhecer as soluções disponíveis para a sua
               organização.
@@ -1279,7 +1283,7 @@ function NewsPage() {
         } else {
           setPosts([]);
           setShowingDemo(false);
-          setLoadMessage("Não foi possível carregar o blogue neste momento. Tente novamente mais tarde.");
+          setLoadMessage("Não foi possível carregar as notícias neste momento. Tente novamente mais tarde.");
         }
       })
       .finally(() => {
@@ -1313,7 +1317,7 @@ function NewsPage() {
     <>
       <section aria-labelledby="news-page-title" className="news-hero">
         <div className="page-shell news-hero-content" data-reveal>
-          <p className="eyebrow"><span className="eyebrow-mark" />Blogue Softhard</p>
+          <p className="eyebrow"><span className="eyebrow-mark" />Notícias Softhard</p>
           <h1 id="news-page-title">Histórias que <span>põem marcas em movimento.</span></h1>
           <p className="news-hero-description">Ideias, reportagens e bastidores da comunicação que aproxima empresas e pessoas.</p>
         </div>
@@ -1421,7 +1425,7 @@ function BlogPostPage({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (!article) return;
-    const title = article.seo?.metaTitle || `${article.title} | Blogue Softhard`;
+    const title = article.seo?.metaTitle || `${article.title} | Notícias Softhard`;
     const description = article.seo?.metaDescription || article.excerpt || article.paragraphs.join(" ").slice(0, 180);
     const canonicalUrl = `https://website-softhard.vercel.app/noticias/${encodeURIComponent(article.slug || slug)}/`;
     document.title = title;
@@ -1449,9 +1453,9 @@ function BlogPostPage({ slug }: { slug: string }) {
   }, [article]);
 
   function formatDate(value?: string | null) {
-    if (!value) return "Blogue Softhard";
+    if (!value) return "Data não indicada";
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? "Blogue Softhard" : new Intl.DateTimeFormat("pt-AO", { day: "2-digit", month: "long", year: "numeric" }).format(date);
+    return Number.isNaN(date.getTime()) ? "Data não indicada" : new Intl.DateTimeFormat("pt-AO", { day: "2-digit", month: "long", year: "numeric" }).format(date);
   }
 
   const readingMinutes = article ? Math.max(1, Math.ceil(article.paragraphs.join(" ").split(/\s+/).filter(Boolean).length / 190)) : 1;
@@ -1459,11 +1463,11 @@ function BlogPostPage({ slug }: { slug: string }) {
   return (
     <section className="blog-detail-page">
       <div className="page-shell blog-detail-shell">
-        <a className="blog-detail-back" href="/noticias/"><ChevronLeft aria-hidden="true" size={17} /> Voltar ao blogue</a>
+        <a className="blog-detail-back" href="/noticias/"><ChevronLeft aria-hidden="true" size={17} /> Voltar às notícias</a>
         {loading ? (
           <p className="blog-detail-message" role="status">A carregar artigo…</p>
         ) : !article ? (
-          <section className="blog-detail-missing"><p className="section-kicker">BLOGUE SOFTHARD</p><h1>{error ? "Este artigo não está disponível." : "Artigo não encontrado."}</h1><p>O artigo pode ter sido removido ou ainda não foi publicado.</p><a className="blog-detail-return" href="/noticias/">Explorar o blogue <ArrowUpRight aria-hidden="true" size={16} /></a></section>
+          <section className="blog-detail-missing"><p className="section-kicker">NOTÍCIAS SOFTHARD</p><h1>{error ? "Este artigo não está disponível." : "Artigo não encontrado."}</h1><p>A notícia pode ter sido removida ou ainda não foi publicada.</p><a className="blog-detail-return" href="/noticias/">Explorar notícias <ArrowUpRight aria-hidden="true" size={16} /></a></section>
         ) : (
           <>
             <header className="blog-detail-heading">
@@ -1479,9 +1483,9 @@ function BlogPostPage({ slug }: { slug: string }) {
                 {article.paragraphs.map((paragraph, index) => <p key={`${index}-${paragraph.slice(0, 24)}`}>{paragraph}</p>)}
                 {article.images?.map((image) => <figure className="blog-article-image" key={image.src}><img src={image.src} alt={image.alt || article.title} loading="lazy" decoding="async" /></figure>)}
               </article>
-              <aside className="blog-detail-aside"><span className="section-kicker">SOFTHARD / BLOGUE</span><p>Ideias, experiências e histórias de comunicação partilhadas pela nossa equipa.</p><a href="/contactos/">Fale connosco <ArrowUpRight aria-hidden="true" size={15} /></a></aside>
+              <aside className="blog-detail-aside"><span className="section-kicker">SOFTHARD / NOTÍCIAS</span><p>Ideias, experiências e histórias de comunicação partilhadas pela nossa equipa.</p><a href="/contactos/">Fale connosco <ArrowUpRight aria-hidden="true" size={15} /></a></aside>
             </div>
-            {related.length > 0 && <section className="blog-related"><div className="blog-related-heading"><p className="section-kicker">CONTINUE A LER</p><h2>Mais histórias do blogue.</h2></div><div className="blog-related-grid">{related.slice(0, 3).map((post) => <a className="blog-related-card" href={articlePath(post)} key={post.slug ?? post.title}><img src={post.image} alt="" loading="lazy" /><span>{post.category}</span><h3>{post.title}</h3><ArrowUpRight aria-hidden="true" size={17} /></a>)}</div></section>}
+            {related.length > 0 && <section className="blog-related"><div className="blog-related-heading"><p className="section-kicker">CONTINUE A LER</p><h2>Mais notícias da Softhard.</h2></div><div className="blog-related-grid">{related.slice(0, 3).map((post) => <a className="blog-related-card" href={articlePath(post)} key={post.slug ?? post.title}><img src={post.image} alt="" loading="lazy" /><span>{post.category}</span><h3>{post.title}</h3><ArrowUpRight aria-hidden="true" size={17} /></a>)}</div></section>}
           </>
         )}
       </div>
@@ -1489,11 +1493,11 @@ function BlogPostPage({ slug }: { slug: string }) {
   );
 }
 
-function CareersPage() {
+function TalentsPage() {
   return (
     <>
       <PageIntro
-        eyebrow="Carreiras"
+        eyebrow="Talentos"
         title="Boas ideias começam"
         highlight="com pessoas."
         description="Explore as áreas profissionais da Softhard e apresente a sua candidatura espontânea à equipa."
@@ -1537,7 +1541,7 @@ function CareersPage() {
             ].map(({ title, text }, index) => (
               <article className="inner-value-card" data-reveal key={title}>
                 <span className="inner-card-number">
-                  0{index + 1} / CARREIRAS
+                  0{index + 1} / TALENTOS
                 </span>
                 <h3>{title}</h3>
                 <p>{text}</p>
@@ -1546,7 +1550,7 @@ function CareersPage() {
           </div>
         </div>
       </section>
-      <section className="page-shell inner-section lead-contact-section careers-application-section">
+      <section className="page-shell inner-section lead-contact-section talents-application-section">
         <div className="inner-section-heading" data-reveal>
           <p className="section-kicker">
             <span>02</span> / CANDIDATURA ESPONTÂNEA
@@ -1560,13 +1564,13 @@ function CareersPage() {
             tiver.
           </p>
         </div>
-        <CareersApplicationForm />
+        <TalentsApplicationForm />
       </section>
     </>
   );
 }
 
-function CareersApplicationForm() {
+function TalentsApplicationForm() {
   const [submissionState, setSubmissionState] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [submissionMessage, setSubmissionMessage] = useState("");
 
@@ -1728,14 +1732,14 @@ export default function ContentPages({ route }: { route: AppRoute }) {
       return <AboutPage />;
     case "/servicos":
       return <ServicesPage />;
-    case "/produtos":
+    case "/productos":
       return <ProductsPage />;
     case "/portfolio":
       return <PortfolioPage />;
     case "/noticias":
       return <NewsPage />;
-    case "/carreiras":
-      return <CareersPage />;
+    case "/talentos":
+      return <TalentsPage />;
     case "/contactos":
       return <ContactsPage />;
     default:

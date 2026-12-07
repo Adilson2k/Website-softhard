@@ -46,10 +46,9 @@ import {
 const navigation = [
   { label: "Sobre nós", href: "/sobre/" },
   { label: "Serviços", href: "/servicos/" },
-  { label: "Produtos", href: "/produtos/" },
   { label: "Portfólio", href: "/portfolio/" },
-  { label: "Blogue", href: "/noticias/" },
-  { label: "Carreiras", href: "/carreiras/" },
+  { label: "Notícias", href: "/noticias/" },
+  { label: "Talentos", href: "/talentos/" },
   { label: "Contactos", href: "/contactos/" },
 ];
 
@@ -64,10 +63,10 @@ const highlights = [
   },
   {
     number: "02",
-    title: "Produtos",
+    title: "Productos",
     description:
-      "Conheça o OPS e os produtos relacionados com Marketing da Softhard.",
-    href: "/produtos/",
+      "Conheça o OPS e os productos relacionados com Marketing da Softhard.",
+    href: "/productos/",
     icon: Package,
   },
   {
@@ -97,7 +96,7 @@ const heroSlides = [
     title: "Ideias que ganham",
     highlight: "vida no terreno.",
     description:
-      "Conheça projectos e experiências que fazem parte do portefólio da Softhard.",
+      "Conheça projectos e experiências que fazem parte do portfólio da Softhard.",
     action: "Explorar o portfólio",
     href: "/portfolio/",
   },
@@ -132,8 +131,8 @@ function SiteFooter({ isHome }: { isHome: boolean }) {
             { label: "Sobre nós", href: "/sobre/" },
             { label: "Serviços", href: "/servicos/" },
             { label: "Portfólio", href: "/portfolio/" },
-            { label: "Blogue", href: "/noticias/" },
-            { label: "Carreiras", href: "/carreiras/" },
+            { label: "Notícias", href: "/noticias/" },
+            { label: "Talentos", href: "/talentos/" },
           ].map((item) => <a href={item.href} key={item.href}>{item.label}</a>)}
         </nav>
 
@@ -143,14 +142,13 @@ function SiteFooter({ isHome }: { isHome: boolean }) {
           <a href="/servicos/">Estratégia digital</a>
           <a href="/servicos/">Cobertura de eventos</a>
           <a href="/servicos/">Produção audiovisual</a>
-          <a href="/produtos/">OPS para restauração</a>
+          <a href="/productos/">OPS para restauração</a>
         </nav>
 
         <div className="footer-column footer-contact">
           <h2>Fale connosco</h2>
           <a href="mailto:softhard@dcinvestimentos.com"><Mail aria-hidden="true" size={16} /> softhard@dcinvestimentos.com</a>
           <a href="tel:+244932799790"><Phone aria-hidden="true" size={16} /> +244 932 799 790</a>
-          <a href="tel:+244956007537"><Phone aria-hidden="true" size={16} /> +244 956 007 537</a>
           <a className="footer-contact-cta" href="/contactos/">Contactos e pedidos <ArrowUpRight aria-hidden="true" size={16} /></a>
         </div>
       </div>
@@ -524,6 +522,9 @@ function App({ initialPath }: { initialPath?: string } = {}) {
                 </li>
               ))}
             </ul>
+            <a className="nav-ops-cta" href="/#productos" onClick={closeMenu}>
+              Conheça o OPS <ArrowUpRight aria-hidden="true" size={16} />
+            </a>
           </div>
         </nav>
       </header>
@@ -673,17 +674,15 @@ function App({ initialPath }: { initialPath?: string } = {}) {
           </div>
           <div className="about-grid" data-reveal>
             <h2 className="section-heading" id="about-title">
-              Marketing corporativo e estratégia digital com{" "}
+              Estratégia digital corporativa com{" "}
               <span>propósito.</span>
             </h2>
             <div className="about-copy">
               <p>
-                A Softhard é uma empresa angolana de marketing corporativo e
-                estratégia digital. Conheça a nossa abordagem, os serviços, os
-                produtos e os trabalhos que apresentamos.
+                A SOFTHARD é uma empresa angolana especializada em Estratégia Digital Corporativa. Conheça a nossa abordagem, serviços, productos e os nossos feitos pelo mercado angolano.
               </p>
               <a className="text-link" href="/sobre/">
-                Saiba mais sobre a Softhard{" "}
+                Saiba mais sobre a SOFTHARD{" "}
                 <ArrowRight aria-hidden="true" size={17} />
               </a>
             </div>
@@ -724,11 +723,11 @@ function App({ initialPath }: { initialPath?: string } = {}) {
           <div className="page-shell clients-heading" data-reveal>
             <p className="section-kicker">CLIENTES / PARCERIAS</p>
             <h2 className="section-heading" id="clients-title">
-              Marcas que confiam <span>no nosso trabalho.</span>
+              Empresas que confiam em <span> nós.</span>
             </h2>
           </div>
           <div
-            aria-label="Logótipos dos clientes e parceiros da Softhard"
+            aria-label="Logótipos dos clientes e parceiros da SOFTHARD"
             className="client-marquee"
             role="region"
             tabIndex={0}
@@ -771,8 +770,8 @@ function App({ initialPath }: { initialPath?: string } = {}) {
             <div className="services-heading-row">
               <div>
                 <h2 className="section-heading" id="services-title">
-                  Estratégia com propósito.{" "}
-                  <span>Comunicação que aproxima.</span>
+                  Descruba as soluções que levamos{" "}
+                  <span>ao mercado angolano.</span>
                 </h2>
                 <p className="section-intro">
                   Combinamos marketing, estratégia digital e tecnologia para
@@ -794,23 +793,46 @@ function App({ initialPath }: { initialPath?: string } = {}) {
         <section
           aria-labelledby="products-title"
           className="products-section page-shell section-space"
-          id="produtos"
+          id="productos"
         >
           <div className="section-kicker">
-            <span>03</span> / PRODUTOS
+            <span>03</span> / PRODUCTOS
           </div>
           <div className="products-intro">
             <h2 className="section-heading" id="products-title">
               Tecnologia com <span>identidade Softhard.</span>
             </h2>
             <p className="section-intro">
-              Conheça os produtos tecnológicos e as soluções relacionadas com
+              Conheça os productos tecnológicos e as soluções relacionadas com
               Marketing que integram o nosso portefólio.
             </p>
           </div>
           <ProductSpotlight
             actionLabel="Explorar o OPS"
-            href="/produtos/"
+            description={
+              <div className="product-spotlight-description">
+                <h4>Mais controlo para o seu negócio. Mais motivos para os seus clientes voltarem.</h4>
+                <p>
+                  Uma solução inteligente de gestão operacional e fidelização,
+                  desenvolvida especialmente para restaurantes e negócios de
+                  restauração.
+                </p>
+                <p>
+                  Tenha uma visão clara do desempenho do seu negócio, identifique
+                  onde está a ganhar ou perder dinheiro, descubra quais são os
+                  produtos mais vendidos e quais precisam de maior atenção. Com
+                  relatórios e recomendações estratégicas, o sistema transforma
+                  os dados do seu estabelecimento em informações úteis para
+                  optimizar operações, melhorar resultados e tomar decisões mais
+                  inteligentes.{" "}
+                  <strong>
+                    Mais inteligência na gestão. Mais clientes fidelizados.
+                    Melhores resultados para o seu negócio.
+                  </strong>
+                </p>
+              </div>
+            }
+            href="/productos/"
           />
         </section>
 
@@ -933,7 +955,7 @@ function App({ initialPath }: { initialPath?: string } = {}) {
           id="noticias"
         >
           <div className="section-kicker">
-            <span>05</span> / NOVIDADES
+            <span>05</span> / NOTÍCIAS
           </div>
           <div className="news-content">
             <div className="news-icon">
@@ -941,11 +963,11 @@ function App({ initialPath }: { initialPath?: string } = {}) {
             </div>
             <div>
               <h2 className="section-heading" id="news-title">
-                Ideias, eventos e novidades <span>da Softhard.</span>
+                Ideias, eventos e novidades <span>da SOFTHARD.</span>
               </h2>
               <p className="section-intro">
                 Acompanhe eventos, actividades e temas relevantes para a
-                comunidade Softhard.
+                comunidade SOFTHARD.
               </p>
             </div>
           </div>
@@ -961,39 +983,39 @@ function App({ initialPath }: { initialPath?: string } = {}) {
               <h3>Ideias que também ganham vida em comunidade.</h3>
               <p>
                 Veja registos de eventos e actividades apresentados pela
-                Softhard.
+                SOFTHARD.
               </p>
             </div>
             <a href="/noticias/">
-              Ver novidades <ArrowUpRight aria-hidden="true" size={17} />
+              Ver notícias <ArrowUpRight aria-hidden="true" size={17} />
             </a>
           </article>
         </section>
 
         <section
-          aria-labelledby="careers-title"
-          className="careers-section page-shell"
-          id="carreiras"
+          aria-labelledby="talents-title"
+          className="talents-section page-shell"
+          id="talentos"
         >
-          <div className="careers-panel">
-            <div className="careers-icon">
+          <div className="talents-panel">
+            <div className="talents-icon">
               <BriefcaseBusiness
                 aria-hidden="true"
                 size={27}
                 strokeWidth={1.5}
               />
             </div>
-            <div className="careers-copy">
-              <p className="section-kicker">CARREIRAS</p>
-              <h2 id="careers-title">
+            <div className="talents-copy">
+              <p className="section-kicker">TALENTOS</p>
+              <h2 id="talents-title">
                 O seu talento também pode fazer parte desta história.
               </h2>
               <p>
                 Consulte oportunidades profissionais e saiba como apresentar
-                uma candidatura espont?nea.
+                uma candidatura espontânea.
               </p>
             </div>
-            <a className="careers-link" href="/carreiras/">
+            <a className="talents-link" href="/talentos/">
               Saiba mais <ArrowUpRight aria-hidden="true" size={18} />
             </a>
           </div>
@@ -1014,7 +1036,7 @@ function App({ initialPath }: { initialPath?: string } = {}) {
                   Conte-nos sobre a sua <span>próxima ideia.</span>
                 </h2>
                 <p>
-                  Partilhe o seu desafio. A equipa Softhard irá conhecer o seu
+                  Partilhe o seu desafio. A equipa SOFTHARD irá conhecer o seu
                   contexto e o que pretende alcançar.
                 </p>
               </div>

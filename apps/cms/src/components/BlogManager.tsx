@@ -69,8 +69,8 @@ export default function BlogManager({ onEdit }: { onEdit: (postId?: string) => v
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold text-zinc-900 tracking-tight italic serif font-serif">Blog & Notícias</h1>
-          <p className="text-zinc-500 text-xs md:text-sm mt-1">Gere os seus artigos, categorias e tags do blog.</p>
+          <h1 className="text-xl md:text-2xl font-bold text-zinc-900 tracking-tight italic serif font-serif">Notícias</h1>
+          <p className="text-zinc-500 text-xs md:text-sm mt-1">Gere os artigos, categorias e etiquetas de notícias.</p>
         </div>
         <button 
           onClick={() => onEdit()}
@@ -197,7 +197,7 @@ export default function BlogManager({ onEdit }: { onEdit: (postId?: string) => v
                           <Edit2 size={16} />
                         </button>
                         <button 
-                          onClick={() => window.open(`/noticias/${encodeURIComponent(post.slug)}/`, '_blank', 'noopener,noreferrer')}
+                          onClick={() => window.open(`https://website-softhard.vercel.app/noticias/${encodeURIComponent(post.slug)}/`, '_blank', 'noopener,noreferrer')}
                           className="p-2 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-all"
                           title="Ver no site"
                         >
