@@ -33,6 +33,10 @@
       "destination": { "service": "web", "path": "/blog-article.html" }
     },
     {
+      "source": "/noticias/:slug/",
+      "destination": { "service": "web", "path": "/blog-article.html" }
+    },
+    {
       "source": "/(.*)",
       "destination": { "service": "web" }
     }
