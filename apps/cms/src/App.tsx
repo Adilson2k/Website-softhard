@@ -142,9 +142,6 @@ export default function App() {
             </div>
           </div>
           <div className="relative flex items-center gap-2">
-            <button onClick={logout} aria-label="Terminar sessão" title="Terminar sessão" className="rounded-lg p-2 text-zinc-500 transition-colors hover:bg-red-50 hover:text-[var(--cms-red)] lg:hidden">
-              <LogOut size={18} />
-            </button>
             <button type="button" onClick={() => setIsProfileMenuOpen((open) => !open)} aria-label="Abrir perfil e configurações" aria-haspopup="dialog" aria-expanded={isProfileMenuOpen} className="rounded-full outline-none ring-offset-2 transition hover:ring-2 hover:ring-red-200 focus-visible:ring-2 focus-visible:ring-[var(--cms-red)] lg:hidden">
               {user?.photoURL ? (
                 <img src={user.photoURL} alt={user.displayName || user.email || "Perfil"} className="h-9 w-9 rounded-full border border-zinc-200 object-cover" />
@@ -165,6 +162,7 @@ export default function App() {
                   <div className="min-w-0"><p className="truncate text-sm font-semibold text-zinc-900">{user.displayName || user.email}</p><p className="truncate text-xs text-zinc-500">{user.email}</p></div>
                 </div>
                 {role === "admin" && <button type="button" onClick={() => { setIsProfileMenuOpen(false); setCurrentView("settings"); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 hover:text-[var(--cms-red)]"><Settings size={17} /><span>Configurações</span></button>}
+                <button type="button" onClick={() => { setIsProfileMenuOpen(false); logout(); }} className="flex w-full items-center gap-3 border-t border-zinc-100 px-4 py-3 text-left text-sm font-medium text-zinc-700 transition hover:bg-red-50 hover:text-[var(--cms-red)]"><LogOut size={17} /><span>Terminar sessão</span></button>
                 <div className="border-t border-zinc-100 px-4 py-2 text-[11px] text-zinc-400">{role === "admin" ? "Administrador" : "Editor"} · Softhard CMS</div>
                   </motion.section>
                 </>

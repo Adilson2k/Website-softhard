@@ -34,10 +34,18 @@ The web app defaults to `/api`; the Vite development proxy forwards these reques
 | PATCH | `/api/admin/leads/:id` | Firebase admin | Update status, assignee, next step, follow-up date, or add a note |
 | GET | `/api/admin/users` | Firebase admin | List CMS accounts with their roles |
 | POST | `/api/admin/users` | Firebase admin | Create an email/password CMS account and assign its admin/editor role |
+| PATCH | `/api/admin/users/:uid` | Firebase admin | Update a CMS account's name, email, role, or enabled state |
+| DELETE | `/api/admin/users/:uid` | Firebase admin | Permanently delete a Firebase Authentication account |
 | POST | `/api/blob/upload?category=blog\|content\|temp` | Firebase admin/editor | Upload an image to Vercel Blob (10 MB maximum) |
 | DELETE | `/api/blob/delete` | Firebase admin/editor | Delete a public Vercel Blob image |
 
-Admin requests must send `Authorization: Bearer <Firebase ID token>`. Admins are allowlisted in the server-only `CMS_ADMIN_EMAILS` variable (verified email required); editors use the `cmsRole=editor` custom claim. Only admins can access lead records because they contain contact information.
+Admin requests must send `Authorization: Bearer <Firebase ID token>`. Access is resolved from current Firebase Authentication custom claims (`cmsRole=admin` or `cmsRole=editor`); verified addresses in the server-only `CMS_ADMIN_EMAILS` variable are also treated as bootstrap administrators. Only admins can access lead records because they contain contact information.
+
+The create-user endpoint validates the trimmed name (2–100 characters), email format and length (maximum 254 characters), password length (8–128 characters), and role (`admin` or `editor`) before calling Firebase Authentication. Firebase remains responsible for enforcing its configured password policy and rejecting duplicate email addresses.
+
+Administrators can edit a CMS user's display name, email, CMS role (`admin`, `editor`, or no access), and enabled/disabled state. Changing an email address resets its verified status. An administrator cannot remove their own administrator access or disable their own account; addresses in `CMS_ADMIN_EMAILS` cannot have their administrator access removed through the CMS. The API resolves access from current Firebase Authentication custom claims, so panel-created accounts do not need individual entries in `CMS_ADMIN_EMAILS`; that variable is reserved for bootstrap administrators.
+
+Administrators can permanently delete user accounts from Firebase Authentication. The API prevents self-deletion and deletion of the last active administrator. Deletion removes the Authentication account only; it does not delete authored posts or other Firestore records.
 
 ## Firestore collections
 

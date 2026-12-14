@@ -12,7 +12,9 @@ sessionRouter.get("/me", async (request: Request, response: Response) => {
     return;
   }
   try {
-    const user = await getFirebaseServices().auth.verifyIdToken(token);
+    const { auth } = getFirebaseServices();
+    const decodedToken = await auth.verifyIdToken(token);
+    const user = await auth.getUser(decodedToken.uid);
     response.json({ uid: user.uid, email: user.email ?? null, role: roleOf(user) });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("Firebase is not configured")) {

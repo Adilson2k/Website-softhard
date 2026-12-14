@@ -1,4 +1,4 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { DecodedIdToken, UserRecord } from "firebase-admin/auth";
 import type { Request, RequestHandler } from "express";
 import { getFirebaseServices } from "./firebase.js";
 import { reportApiFailure } from "./observability.js";
@@ -13,11 +13,12 @@ declare global {
 
 export type CmsRole = "admin" | "editor";
 
-export function roleOf(user: DecodedIdToken): CmsRole | null {
-  const role = user.cmsRole;
+export function roleOf(user: UserRecord): CmsRole | null {
+  if (user.disabled) return null;
+  const claims = user.customClaims ?? {};
   const adminEmails = new Set((process.env.CMS_ADMIN_EMAILS ?? "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean));
-  if (role === "admin" || user.cmsAdmin === true || user.admin === true || (user.email_verified === true && typeof user.email === "string" && adminEmails.has(user.email.toLowerCase()))) return "admin";
-  if (role === "editor" || user.cmsEditor === true || user.editor === true) return "editor";
+  if (claims.cmsRole === "admin" || claims.cmsAdmin === true || claims.admin === true || (user.emailVerified && user.email && adminEmails.has(user.email.toLowerCase()))) return "admin";
+  if (claims.cmsRole === "editor" || claims.cmsEditor === true || claims.editor === true) return "editor";
   return null;
 }
 
@@ -32,14 +33,15 @@ export function requireCmsRole(...allowedRoles: CmsRole[]): RequestHandler {
 
     try {
       const { auth } = getFirebaseServices();
-      const user = await auth.verifyIdToken(token);
+      const decodedToken = await auth.verifyIdToken(token);
+      const user = await auth.getUser(decodedToken.uid);
       const role = roleOf(user);
       if (!role || !allowedRoles.includes(role)) {
         response.status(403).json({ error: "FORBIDDEN", message: "You do not have access to this operation." });
         return;
       }
 
-      request.cmsUser = user;
+      request.cmsUser = decodedToken;
       next();
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("Firebase is not configured")) {
