@@ -87,8 +87,8 @@ try {
   console.log(authorizationUrl);
 
   const timeout = setTimeout(() => {
-    rejectCode?.(new Error("OAuth authorization timed out after five minutes."));
-  }, 5 * 60 * 1000);
+    rejectCode?.(new Error("OAuth authorization timed out after fifteen minutes."));
+  }, 15 * 60 * 1000);
 
   try {
     const code = await authorizationCode;
