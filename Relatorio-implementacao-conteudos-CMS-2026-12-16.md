@@ -32,7 +32,7 @@ Projeto: Website Softhard
 - A conta de serviço GA4 foi rejeitada pela interface da propriedade como endereço que não corresponde a uma Conta Google. É necessário aguardar a propagação da conta e tentar novamente conceder acesso Viewer; sem isso, o painel do CMS não consegue obter métricas reais.
 - A chave JSON e as variáveis de configuração GA4 ainda não foram instaladas como segredos no ambiente da API. Não foram partilhadas nem incluídas no código.
 - A importação inicial e os testes integrados em produção dependem da confirmação do ambiente Firebase correcto.
-- Não foi feito deploy; as alterações estão apenas no workspace local.
+- Não foi feito deploy; as alterações foram enviadas para o GitHub no commit `ad174e8`, mas ainda não foram publicadas em produção.
 - O build do CMS concluiu com sucesso, mas apresentou um aviso de bundle acima de 500 kB. O aviso não impediu a geração do build.
 
 ## 4. Resumo da situação atual
