@@ -1,4 +1,4 @@
-import { JWT } from "google-auth-library";
+import { JWT, OAuth2Client } from "google-auth-library";
 import { Router, type Response } from "express";
 import { requireCmsRole } from "./auth.js";
 import { reportApiFailure } from "./observability.js";
@@ -22,19 +22,60 @@ type AnalyticsSummary = {
 
 class AnalyticsConfigurationError extends Error {}
 
+type AnalyticsCredentials =
+  | {
+      mode: "oauth";
+      clientId: string;
+      clientSecret: string;
+      refreshToken: string;
+    }
+  | {
+      mode: "service-account";
+      clientEmail: string;
+      privateKey: string;
+      delegatedUser?: string;
+    };
+
 const cacheDurationMs = 5 * 60 * 1000;
 let cachedSummary: { value: AnalyticsSummary; expiresAt: number } | null = null;
 let pendingSummary: Promise<AnalyticsSummary> | null = null;
-let analyticsClient: JWT | null = null;
+let analyticsClient: JWT | OAuth2Client | null = null;
 
 function getConfig() {
   const propertyId = process.env.GA4_PROPERTY_ID?.trim();
   const serviceAccountJson = process.env.GA4_SERVICE_ACCOUNT_JSON;
   const delegatedUser = process.env.GA4_DELEGATED_USER?.trim();
-  if (!propertyId || !/^\d+$/.test(propertyId) || !serviceAccountJson) {
-    throw new AnalyticsConfigurationError("GA4 reporting is not configured.");
+  const oauthClientId = process.env.GA4_OAUTH_CLIENT_ID?.trim();
+  const oauthClientSecret = process.env.GA4_OAUTH_CLIENT_SECRET?.trim();
+  const oauthRefreshToken = process.env.GA4_OAUTH_REFRESH_TOKEN?.trim();
+
+  if (!propertyId || !/^\d+$/.test(propertyId)) {
+    throw new AnalyticsConfigurationError("GA4 property ID is missing or invalid.");
   }
 
+  const oauthValues = [oauthClientId, oauthClientSecret, oauthRefreshToken];
+  const hasOAuthConfig = oauthValues.some(Boolean);
+  if (hasOAuthConfig) {
+    if (!oauthValues.every(Boolean) || serviceAccountJson || delegatedUser) {
+      throw new AnalyticsConfigurationError(
+        "Set all three GA4 OAuth credentials and do not mix them with service-account credentials.",
+      );
+    }
+
+    return {
+      propertyId,
+      credentials: {
+        mode: "oauth" as const,
+        clientId: oauthClientId!,
+        clientSecret: oauthClientSecret!,
+        refreshToken: oauthRefreshToken!,
+      },
+    };
+  }
+
+  if (!serviceAccountJson) {
+    throw new AnalyticsConfigurationError("No GA4 API credentials are configured.");
+  }
   if (delegatedUser && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(delegatedUser)) {
     throw new AnalyticsConfigurationError("GA4 delegated user must be a valid email address.");
   }
@@ -55,10 +96,11 @@ function getConfig() {
 
   return {
     propertyId,
-    delegatedUser,
     credentials: {
-      client_email: serviceAccount.client_email,
-      private_key: serviceAccount.private_key.replace(/\\n/g, "\n"),
+      mode: "service-account" as const,
+      clientEmail: serviceAccount.client_email,
+      privateKey: serviceAccount.private_key.replace(/\\n/g, "\n"),
+      delegatedUser,
     },
   };
 }
@@ -66,12 +108,20 @@ function getConfig() {
 async function getAnalyticsClient() {
   if (analyticsClient) return analyticsClient;
   const config = getConfig();
-  analyticsClient = new JWT({
-    email: config.credentials.client_email,
-    key: config.credentials.private_key,
-    scopes: ["https://www.googleapis.com/auth/analytics.readonly"],
-    subject: config.delegatedUser,
-  });
+  if (config.credentials.mode === "oauth") {
+    analyticsClient = new OAuth2Client(
+      config.credentials.clientId,
+      config.credentials.clientSecret,
+    );
+    analyticsClient.setCredentials({ refresh_token: config.credentials.refreshToken });
+  } else {
+    analyticsClient = new JWT({
+      email: config.credentials.clientEmail,
+      key: config.credentials.privateKey,
+      scopes: ["https://www.googleapis.com/auth/analytics.readonly"],
+      subject: config.credentials.delegatedUser,
+    });
+  }
   return analyticsClient;
 }
 
@@ -162,7 +212,7 @@ async function handleError(response: Response, error: unknown) {
   if (error instanceof AnalyticsConfigurationError) {
     response.status(503).json({
       error: "GA4_NOT_CONFIGURED",
-      message: "Configure o ID da propriedade e a conta de serviço GA4 na API.",
+      message: "Configure o ID da propriedade e credenciais OAuth ou de service account na API.",
     });
     return;
   }
@@ -171,7 +221,7 @@ async function handleError(response: Response, error: unknown) {
   await reportApiFailure("GA4 reporting request failed", 502, response);
   response.status(502).json({
     error: "GA4_REPORT_UNAVAILABLE",
-    message: "Não foi possível obter métricas do GA4. Verifique a API de dados e as permissões da conta de serviço.",
+    message: "Não foi possível obter métricas do GA4. Verifique a API de dados, as credenciais e as permissões da conta.",
   });
 }
 
