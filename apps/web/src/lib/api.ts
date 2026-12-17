@@ -41,7 +41,7 @@ export type PublicTeamMember = {
   role: string;
   image: string;
   instagram: string;
-  bio: string;
+  bio?: string;
 };
 
 export type PublicPortfolioProject = {
@@ -238,7 +238,8 @@ export async function getPublicSiteContent(signal?: AbortSignal): Promise<Public
     hasStrings(item, ["id", "name", "image"]),
   ) : [];
   const teamMembers = Array.isArray(payload.teamMembers) ? payload.teamMembers.filter((item): item is PublicTeamMember =>
-    hasStrings(item, ["id", "slug", "name", "role", "image", "instagram", "bio"]),
+    hasStrings(item, ["id", "slug", "name", "role", "image", "instagram"]) &&
+    (!("bio" in item) || typeof item.bio === "string"),
   ) : [];
   const portfolioProjects = Array.isArray(payload.portfolioProjects) ? payload.portfolioProjects.filter((item): item is PublicPortfolioProject =>
     hasStrings(item, ["id", "slug", "title", "category", "format", "image", "alt", "summary", "story", "videoUrl", "client", "objective", "concept", "execution", "results", "eventDate", "location"]) &&
