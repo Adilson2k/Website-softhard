@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
+    "ga4:oauth-token": "tsx scripts/ga4-oauth-token.ts",
     "seed:site-content": "tsx scripts/seed-site-content.ts",
     "start": "node dist/index.js"
   },
