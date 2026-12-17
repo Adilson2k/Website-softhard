@@ -1,4 +1,4 @@
-import { GoogleAuth } from "google-auth-library";
+import { JWT } from "google-auth-library";
 import { Router, type Response } from "express";
 import { requireCmsRole } from "./auth.js";
 import { reportApiFailure } from "./observability.js";
@@ -25,13 +25,18 @@ class AnalyticsConfigurationError extends Error {}
 const cacheDurationMs = 5 * 60 * 1000;
 let cachedSummary: { value: AnalyticsSummary; expiresAt: number } | null = null;
 let pendingSummary: Promise<AnalyticsSummary> | null = null;
-let analyticsClient: Awaited<ReturnType<GoogleAuth["getClient"]>> | null = null;
+let analyticsClient: JWT | null = null;
 
 function getConfig() {
   const propertyId = process.env.GA4_PROPERTY_ID?.trim();
   const serviceAccountJson = process.env.GA4_SERVICE_ACCOUNT_JSON;
+  const delegatedUser = process.env.GA4_DELEGATED_USER?.trim();
   if (!propertyId || !/^\d+$/.test(propertyId) || !serviceAccountJson) {
     throw new AnalyticsConfigurationError("GA4 reporting is not configured.");
+  }
+
+  if (delegatedUser && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(delegatedUser)) {
+    throw new AnalyticsConfigurationError("GA4 delegated user must be a valid email address.");
   }
 
   let serviceAccount: JsonRecord;
@@ -50,6 +55,7 @@ function getConfig() {
 
   return {
     propertyId,
+    delegatedUser,
     credentials: {
       client_email: serviceAccount.client_email,
       private_key: serviceAccount.private_key.replace(/\\n/g, "\n"),
@@ -60,11 +66,12 @@ function getConfig() {
 async function getAnalyticsClient() {
   if (analyticsClient) return analyticsClient;
   const config = getConfig();
-  const auth = new GoogleAuth({
-    credentials: config.credentials,
+  analyticsClient = new JWT({
+    email: config.credentials.client_email,
+    key: config.credentials.private_key,
     scopes: ["https://www.googleapis.com/auth/analytics.readonly"],
+    subject: config.delegatedUser,
   });
-  analyticsClient = await auth.getClient();
   return analyticsClient;
 }
 
