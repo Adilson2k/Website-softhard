@@ -21,175 +21,14 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { isBlogPostRoute, type AppRoute, type PageRoute } from "./routes";
+import { isBlogPostRoute, type AppRoute } from "./routes";
+import { trackEvent } from "./lib/analytics";
 import { getPublicPost, getPublicPosts, submitApplication, submitLead, type PublicPost } from "./lib/api";
 import { prepareResumeFile, resumeToBase64 } from "./lib/resume";
-
-type PortfolioFormat = "projects-campaigns" | "event-coverage" | "audiovisual-production" | "digital-communication";
-
-type PortfolioItem = {
-  slug: string;
-  title: string;
-  category: string;
-  format: PortfolioFormat;
-  image: string;
-  alt: string;
-  summary: string;
-  story: string;
-  focusItems: string[];
-  videoUrl?: string;
-  gallery?: { src: string; alt: string }[];
-  client?: string;
-  objective?: string;
-  concept?: string;
-  execution?: string;
-  results?: string;
-  eventDate?: string;
-  location?: string;
-};
-
-export const portfolioCategories: { id: PortfolioFormat; number: string; title: string; description: string }[] = [
-  {
-    id: "projects-campaigns",
-    number: "01",
-    title: "Projectos e campanhas",
-    description: "Trabalhos para clientes com objectivos, conceito criativo, execução e resultados disponíveis.",
-  },
-  {
-    id: "event-coverage",
-    number: "02",
-    title: "Cobertura de eventos",
-    description: "Aftermovies, entrevistas, reels, bastidores e fotografias que registam a experiência.",
-  },
-  {
-    id: "audiovisual-production",
-    number: "03",
-    title: "Produção audiovisual",
-    description: "Vídeos institucionais, spots publicitários, videoclipes e conteúdos de campanha.",
-  },
-  {
-    id: "digital-communication",
-    number: "04",
-    title: "Comunicação digital",
-    description: "Campanhas para redes sociais, calendários editoriais e gestão da presença digital.",
-  },
-];
-
-export const portfolioItems: PortfolioItem[] = [
-  {
-    slug: "acqua-eta",
-    title: "Acqua ETA",
-    category: "Projecto em destaque",
-    format: "projects-campaigns",
-    image: "/acqua-eta.jpg",
-    alt: "Equipa de profissionais junto à instalação da ETA Sudeste",
-    summary:
-      "Um registo visual de uma equipa de profissionais junto à instalação da ETA Sudeste.",
-    story:
-      "Este destaque apresenta um contexto de trabalho no terreno e aproxima quem visita o portfólio das pessoas e da instalação retratada.",
-    focusItems: ["ETA Sudeste", "Equipa no terreno", "Registo de projecto"],
-  },
-  {
-    slug: "visita-de-campo",
-    title: "Visita de campo",
-    category: "Tecnologia no terreno",
-    format: "projects-campaigns",
-    image: "/softhard-field.jpg",
-    alt: "Profissionais numa visita de campo a uma instalação industrial",
-    summary:
-      "Profissionais numa visita de campo a uma instalação industrial.",
-    story:
-      "A imagem dá destaque à presença no terreno e ao contacto com um ambiente industrial, reforçando a dimensão prática deste registo.",
-    focusItems: ["Ambiente industrial", "Presença no terreno", "Tecnologia"],
-  },
-  {
-    slug: "corrida-odebrecht",
-    title: "Corrida Odebrecht",
-    category: "Evento",
-    format: "event-coverage",
-    image: "/odebrecht-corrida.jpg",
-    alt: "Participantes junto ao arco de partida da corrida Odebrecht",
-    summary:
-      "Participantes reunidos junto ao arco de partida da corrida Odebrecht.",
-    story:
-      "Este registo destaca o momento de partida e a participação colectiva numa actividade apresentada no portfólio Softhard.",
-    focusItems: ["Evento", "Participação", "Experiência colectiva"],
-  },
-];
-
-export const clientNames = [
-  "NP Gandour Angola",
-  "Refriango",
-  "Chefe's Borges",
-  "Restaurante Moquecas",
-  "Restaurante Ceano",
-  "Royal Language Academy",
-  "Torinho Eventos",
-  "Delicate Angola",
-];
-
-export const serviceItems = [
-  {
-    slug: "estrategia-digital",
-    category: "ESTRATÉGIA",
-    title: "Estratégia digital",
-    description:
-      "Planeamento orientado por objectivos para aproximar marcas, pessoas e canais digitais.",
-    image: "/softhard-field.jpg",
-    detail:
-      "Definimos prioridades digitais a partir do contexto, dos objectivos e das pessoas que cada organização pretende alcançar.",
-    supportItems: [
-      "Clarificação de objectivos e públicos",
-      "Planeamento de canais e conteúdos",
-      "Critérios para acompanhar a evolução",
-    ],
-  },
-  {
-    slug: "marketing-corporativo",
-    category: "MARKETING",
-    title: "Gestão de Marketing Institucional",
-    description:
-      "Comunicação integrada para reforçar a presença, a mensagem e a reputação da sua organização.",
-    image: "/odebrecht-corrida.jpg",
-    detail:
-      "Apoiamos organizações a alinhar posicionamento, mensagens e pontos de contacto para comunicar com consistência.",
-    supportItems: [
-      "Posicionamento e mensagens institucionais",
-      "Comunicação interna e externa",
-      "Planeamento de iniciativas de marca",
-    ],
-  },
-  {
-    slug: "conteudo-e-criatividade",
-    category: "CRIATIVIDADE",
-    title: "Cobertura de Eventos Corporativos",
-    description:
-      "Ideias e conteúdos consistentes com a identidade e os objectivos de cada marca.",
-    image: "/acqua-eta.jpg",
-    detail:
-      "Transformamos a estratégia da marca em ideias e conteúdos claros, relevantes para os canais e públicos definidos.",
-    supportItems: [
-      "Desenvolvimento de conceitos criativos",
-      "Planeamento de conteúdos",
-      "Adaptação de mensagens aos canais",
-    ],
-  },
-  {
-    slug: "solucoes-tecnologicas",
-    category: "TECNOLOGIA",
-    title: "Soluções tecnológicas",
-    description:
-      "Ferramentas e experiências digitais pensadas para responder a necessidades reais.",
-    image: "/softhard-field.jpg",
-    detail:
-      "Exploramos soluções digitais alinhadas com os processos e as necessidades concretas de cada organização.",
-    supportItems: [
-      "Levantamento de necessidades",
-      "Enquadramento de soluções digitais",
-      "Integração da tecnologia na experiência",
-    ],
-  },
-];
+import { clientNames, defaultSitePages, defaultTalentAreas, portfolioCategories, portfolioItems, serviceItems } from "../../shared/site-defaults";
+import type { PortfolioFormat, PortfolioItem, ServiceItem, SitePagesContent, TalentArea } from "../../shared/site-defaults";
+export { clientLogos, clientNames, defaultSiteSettings, defaultTalentAreas, portfolioItems, serviceItems } from "../../shared/site-defaults";
+export type { PortfolioItem } from "../../shared/site-defaults";
 
 type BlogArticle = {
   id?: string;
@@ -299,10 +138,12 @@ export function ProductSpotlight({
   href,
   actionLabel,
   description,
+  productTitle = "OPS",
 }: {
   href: string;
   actionLabel: string;
   description?: ReactNode;
+  productTitle?: string;
 }) {
   return (
     <article className="product-spotlight" data-reveal>
@@ -310,14 +151,14 @@ export function ProductSpotlight({
         <span className="product-spotlight-overline">
           SOFTHARD / TECNOLOGIA
         </span>
-        <span className="product-spotlight-mark">OPS</span>
+        <span className="product-spotlight-mark">{productTitle}</span>
         <span className="product-spotlight-orbit product-spotlight-orbit-one" />
         <span className="product-spotlight-orbit product-spotlight-orbit-two" />
         <span className="product-spotlight-index">PRODUTO 01</span>
       </div>
       <div className="product-spotlight-copy">
         <p className="section-kicker">PRODUTO SOFTHARD</p>
-        <h3>OPS</h3>
+        <h3>{productTitle}</h3>
         {description ?? (
           <p>
             Uma solução tecnológica do portefólio Softhard. Peça uma apresentação
@@ -333,7 +174,13 @@ export function ProductSpotlight({
   );
 }
 
-export function LeadCaptureForm() {
+export function LeadCaptureForm({
+  contactEmail = "softhard@dcinvestimentos.com",
+  services = serviceItems,
+}: {
+  contactEmail?: string;
+  services?: ServiceItem[];
+}) {
   const [submissionState, setSubmissionState] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [submissionMessage, setSubmissionMessage] = useState("");
 
@@ -344,7 +191,7 @@ export function LeadCaptureForm() {
     setSubmissionState("sending");
     setSubmissionMessage("A enviar o seu pedido?");
     try {
-      await submitLead({
+      const created = await submitLead({
         name: String(fields.get("name") ?? ""),
         email: String(fields.get("email") ?? ""),
         organization: String(fields.get("organization") ?? ""),
@@ -354,6 +201,7 @@ export function LeadCaptureForm() {
         sourcePage: window.location.pathname,
         website: String(fields.get("website") ?? ""),
       });
+      if (created) trackEvent("generate_lead", { form_name: "contact" });
       form.reset();
       setSubmissionState("success");
       setSubmissionMessage("Pedido recebido. A equipa Softhard entrará em contacto consigo.");
@@ -397,10 +245,7 @@ export function LeadCaptureForm() {
             <option disabled value="">
               Seleccione um tema
             </option>
-            <option>Marketing corporativo</option>
-            <option>Estratégia digital</option>
-            <option>Conteúdo e criatividade</option>
-            <option>Soluções tecnológicas</option>
+            {services.map((service) => <option key={service.slug}>{service.title}</option>)}
             <option>Parcerias ou outro assunto</option>
           </select>
         </label>
@@ -412,7 +257,7 @@ export function LeadCaptureForm() {
       <div className="lead-form-footer">
         <p aria-live="polite" className={`lead-form-status${submissionState === "error" ? " is-error" : ""}`} role="status">
           {submissionMessage || "Os dados são usados para responder ao seu pedido."}
-          {submissionState === "error" && <> <a href="mailto:softhard@dcinvestimentos.com">softhard@dcinvestimentos.com</a></>}
+          {submissionState === "error" && <> <a href={`mailto:${contactEmail}`}>{contactEmail}</a></>}
         </p>
         <button disabled={submissionState === "sending"} type="submit">
           {submissionState === "sending" ? "A enviar?" : "Enviar pedido"} <ArrowRight aria-hidden="true" size={17} />
@@ -425,11 +270,13 @@ export function LeadCaptureForm() {
 export function ServiceCards({
   limit,
   actionLabel,
+  services = serviceItems,
 }: {
   limit?: number;
   actionLabel?: string;
+  services?: ServiceItem[];
 }) {
-  const items = serviceItems.slice(0, limit ?? serviceItems.length);
+  const items = services.slice(0, limit ?? services.length);
 
   return (
     <div
@@ -462,8 +309,8 @@ export function ServiceCards({
   );
 }
 
-function ServiceDetailPage({ route }: { route: PageRoute }) {
-  const service = serviceItems.find(
+function ServiceDetailPage({ route, services }: { route: string; services: ServiceItem[] }) {
+  const service = services.find(
     (item) => route === `/servicos/${item.slug}`,
   );
   if (!service) return null;
@@ -518,46 +365,37 @@ function ServiceDetailPage({ route }: { route: PageRoute }) {
   );
 }
 
-function AboutPage() {
+function AboutPage({ content }: { content: SitePagesContent["about"] }) {
   return (
     <>
       <PageIntro
-        eyebrow="Sobre a Softhard"
-        title="Estratégia que dá"
-        highlight="forma às ideias."
-        description="Somos uma empresa angolana de marketing corporativo e estratégia digital. Ajudamos organizações a pensar, comunicar e evoluir num mundo cada vez mais digital."
+        eyebrow={content.intro.eyebrow}
+        title={content.intro.title}
+        highlight={content.intro.highlight}
+        description={content.intro.description}
       />
       <section className="page-shell inner-section inner-story">
         <div className="inner-story-copy" data-reveal>
-          <p className="section-kicker">
-            <span>01</span> / QUEM SOMOS
-          </p>
-          <h2 className="section-heading">
-            Pensamento estratégico. <span>Acção com propósito.</span>
-          </h2>
-          <p className="section-intro">
-            A Softhard combina marketing corporativo, estratégia digital e
-            tecnologia para criar soluções relevantes para os desafios das
-            organizações. Trabalhamos a partir do contexto de cada projecto,
-            com clareza nos objectivos e atenção à experiência das pessoas.
-          </p>
+          <p className="section-kicker"><span>01</span> / {content.storyKicker}</p>
+          <h2 className="section-heading">{content.storyTitle} <span>{content.storyHighlight}</span></h2>
+          <p className="section-intro">{content.storyDescription}</p>
         </div>
         <div className="inner-story-visual" data-reveal>
           <img
-            alt="Equipa reunida numa visita técnica em Angola"
+            alt={content.storyImageAlt}
             decoding="async"
             loading="lazy"
-            src="/softhard-field.jpg"
+            src={content.storyImage}
           />
-          <span>Ideias que avançam, em conjunto.</span>
+          <span>{content.storyCaption}</span>
         </div>
       </section>
       <section className="page-shell mt-16" aria-labelledby="ceo-message">
         <div className="grid overflow-hidden rounded-2xl border border-line bg-white lg:grid-cols-[.7fr_1.3fr]" data-reveal>
           <div className="relative min-h-[320px] overflow-hidden bg-[#fff0ed] sm:min-h-[380px]">
             <img
-              src="/ceo-softhard.jpg"
-              alt="Retrato do CEO da Softhard"
+              src={content.ceoImage}
+              alt={content.ceoImageAlt}
               className="absolute inset-0 size-full object-cover object-[center_32%]"
               loading="lazy"
               decoding="async"
@@ -565,41 +403,23 @@ function AboutPage() {
           </div>
           <div className="flex flex-col justify-center p-8 sm:p-12">
             <Quote aria-hidden="true" className="size-7 text-brand" />
-            <p className="eyebrow mt-6 text-brand">Mensagem do CEO</p>
-            <h2 id="ceo-message" className="mt-3 text-2xl font-bold tracking-[-.045em] sm:text-3xl">Uma palavra de quem lidera a Softhard.</h2>
-            <blockquote className="mt-4 max-w-xl border-l-2 border-brand pl-4 text-base italic leading-7 text-ink sm:text-lg">“Se todos os grandes caminham para uma direção, é muito provável que seja aquele o caminho para o crescimento!”</blockquote>
-            <p className="mt-8 border-t border-line pt-5 text-sm font-bold">CEO da Softhard</p>
+            <p className="eyebrow mt-6 text-brand">{content.ceoEyebrow}</p>
+            <h2 id="ceo-message" className="mt-3 text-2xl font-bold tracking-[-.045em] sm:text-3xl">{content.ceoHeading}</h2>
+            <blockquote className="mt-4 max-w-xl border-l-2 border-brand pl-4 text-base italic leading-7 text-ink sm:text-lg">“{content.ceoQuote}”</blockquote>
+            <p className="mt-8 border-t border-line pt-5 text-sm font-bold">{content.ceoName}</p>
           </div>
         </div>
       </section>
       <section className="inner-values-section">
         <div className="page-shell">
           <div className="inner-section-heading" data-reveal>
-            <p className="section-kicker section-kicker-light">
-              <span>02</span> / COMO PENSAMOS
-            </p>
-            <h2 className="section-heading">
-              A nossa forma de <span>fazer acontecer.</span>
-            </h2>
+            <p className="section-kicker section-kicker-light"><span>02</span> / {content.valuesKicker}</p>
+            <h2 className="section-heading">{content.valuesTitle} <span>{content.valuesHighlight}</span></h2>
           </div>
           <div className="inner-values-grid">
-            {[
-              {
-                icon: Compass,
-                title: "Direcção",
-                text: "Começamos por compreender o contexto e definir o que importa.",
-              },
-              {
-                icon: Lightbulb,
-                title: "Criatividade",
-                text: "Transformamos desafios em ideias claras e experiências relevantes.",
-              },
-              {
-                icon: Cpu,
-                title: "Evolução",
-                text: "Usamos canais e ferramentas digitais para aproximar marcas e pessoas.",
-              },
-            ].map(({ icon: Icon, title, text }, index) => (
+            {content.values.map(({ title, text }, index) => {
+              const Icon = [Compass, Lightbulb, Cpu][index % 3];
+              return (
               <article className="inner-value-card" data-reveal key={title}>
                 <span className="inner-card-number">
                   0{index + 1} / SOFTHARD
@@ -608,22 +428,23 @@ function AboutPage() {
                 <h3>{title}</h3>
                 <p>{text}</p>
               </article>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
       <section className="page-shell inner-cta-band" data-reveal>
         <div>
           <p className="section-kicker">VAMOS CONVERSAR</p>
-          <h2>O próximo capítulo começa com uma conversa.</h2>
+          <h2>{content.ctaTitle}</h2>
         </div>
-        <PageLink href="/contactos/">Fale com a nossa equipa</PageLink>
+        <PageLink href="/contactos/">{content.ctaLabel}</PageLink>
       </section>
     </>
   );
 }
 
-function ServicesPage() {
+function ServicesPage({ services }: { services: ServiceItem[] }) {
   return (
     <>
       <PageIntro
@@ -649,6 +470,7 @@ function ServicesPage() {
           </div>
           <ServiceCards
             actionLabel="Explorar serviço"
+            services={services}
           />
         </div>
       </section>
@@ -698,49 +520,48 @@ function ServicesPage() {
   );
 }
 
-function ProductsPage() {
+function ProductsPage({ content, product }: { content: SitePagesContent["products"]; product: SitePagesContent["homepage"]["product"] }) {
   return (
     <>
       <PageIntro
-        eyebrow="Productos Softhard"
-        title="Ferramentas criadas"
-        highlight="para fazer mais."
-        description="Conheça os productos Softhard e as soluções que fazem parte do nosso ecossistema."
+        eyebrow={content.intro.eyebrow}
+        title={content.intro.title}
+        highlight={content.intro.highlight}
+        description={content.intro.description}
       />
       <section className="page-shell inner-section products-page-section">
         <div className="inner-section-heading" data-reveal>
-          <p className="section-kicker">
-            <span>01</span> / PRODUCTOS
-          </p>
-          <h2 className="section-heading">
-            Tecnologia com <span>identidade Softhard.</span>
-          </h2>
-          <p className="section-intro">
-            Damos destaque ao OPS, producto tecnológico da Softhard. Peça uma
-            apresentação para conhecer melhor a solução.
-          </p>
+          <p className="section-kicker"><span>01</span> / {content.sectionKicker}</p>
+          <h2 className="section-heading">{content.sectionTitle} <span>{content.sectionHighlight}</span></h2>
+          <p className="section-intro">{content.sectionDescription}</p>
         </div>
         <ProductSpotlight
-          actionLabel="Pedir apresentação"
+          actionLabel={content.productAction}
           href="/contactos/"
+          productTitle={product.spotlightTitle}
+          description={(
+            <div className="product-spotlight-description">
+              <h4>{product.headline}</h4>
+              <p>{product.summary}</p>
+              {product.details.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              <p><strong>{product.closing}</strong></p>
+            </div>
+          )}
         />
         <div className="product-related-note" data-reveal>
           <div>
-            <p className="section-kicker">OUTRAS SOLU??ESES</p>
-            <h3>Productos relacionados com Marketing</h3>
-            <p>
-              Fale connosco para conhecer as soluções disponíveis para a sua
-              organização.
-            </p>
+            <p className="section-kicker">{content.relatedKicker}</p>
+            <h3>{content.relatedTitle}</h3>
+            <p>{content.relatedDescription}</p>
           </div>
-          <PageLink href="/contactos/">Pedir informações</PageLink>
+          <PageLink href="/contactos/">{content.relatedAction}</PageLink>
         </div>
       </section>
     </>
   );
 }
 
-function PortfolioPage() {
+function PortfolioPage({ projects, clients }: { projects: PortfolioItem[]; clients: string[] }) {
   const portfolioTrackRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef({
     pointerId: -1,
@@ -752,8 +573,8 @@ function PortfolioPage() {
   const [portfolioIndex, setPortfolioIndex] = useState(0);
   const [activePortfolioFormat, setActivePortfolioFormat] = useState<PortfolioFormat | "all">("all");
   const visiblePortfolioItems = activePortfolioFormat === "all"
-    ? portfolioItems
-    : portfolioItems.filter((item) => item.format === activePortfolioFormat);
+    ? projects
+    : projects.filter((item) => item.format === activePortfolioFormat);
 
   useEffect(() => {
     setPortfolioIndex(0);
@@ -884,7 +705,7 @@ function PortfolioPage() {
         </div>
         <div className="page-shell portfolio-format-grid" aria-label="Áreas do portfólio">
           {portfolioCategories.map((category) => {
-            const itemCount = portfolioItems.filter((item) => item.format === category.id).length;
+            const itemCount = projects.filter((item) => item.format === category.id).length;
             return (
               <button
                 aria-pressed={activePortfolioFormat === category.id}
@@ -1021,7 +842,7 @@ function PortfolioPage() {
           <h2 className="section-heading">Marcas que caminham com a Softhard.</h2>
           <p className="section-intro">Empresas e organizações com quem construímos relações de trabalho.</p>
           <ul className="mt-8 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 lg:grid-cols-4">
-            {clientNames.map((client) => (
+            {clients.map((client) => (
               <li key={client} className="flex min-h-24 items-center justify-center rounded-xl border border-line bg-paper px-4 py-5 text-center text-sm font-semibold text-ink sm:min-h-28 sm:text-base">
                 {client}
               </li>
@@ -1039,14 +860,19 @@ function PortfolioPage() {
   );
 }
 
-function ProjectDetailPage({ route }: { route: PageRoute }) {
-  const project = portfolioItems.find(
+function ProjectDetailPage({ route, projects }: { route: string; projects: PortfolioItem[] }) {
+  const project = projects.find(
     (item) => route === `/portfolio/${item.slug}`,
   );
+  useEffect(() => {
+    if (project) {
+      trackEvent("view_portfolio_project", { project_slug: project.slug });
+    }
+  }, [project]);
   if (!project) return null;
 
   const projectNumber = String(
-    portfolioItems.findIndex((item) => item.slug === project.slug) + 1,
+    projects.findIndex((item) => item.slug === project.slug) + 1,
   ).padStart(2, "0");
   const caseStudyDetails = [
     { label: "Objectivo", value: project.objective },
@@ -1452,6 +1278,11 @@ function BlogPostPage({ slug }: { slug: string }) {
     if (twitterDescription) twitterDescription.content = description;
   }, [article]);
 
+  useEffect(() => {
+    if (!article || article.slug !== slug) return;
+    trackEvent("view_article", { article_slug: article.slug || slug });
+  }, [article, slug]);
+
   function formatDate(value?: string | null) {
     if (!value) return "Data não indicada";
     const date = new Date(value);
@@ -1493,7 +1324,13 @@ function BlogPostPage({ slug }: { slug: string }) {
   );
 }
 
-function TalentsPage() {
+function TalentsPage({
+  talentAreas,
+  contactEmail,
+}: {
+  talentAreas: TalentArea[];
+  contactEmail: string;
+}) {
   return (
     <>
       <PageIntro
@@ -1513,32 +1350,7 @@ function TalentsPage() {
             </h2>
           </div>
           <div className="inner-values-grid">
-            {[
-              {
-                title: "Marketing",
-                text: "Estratégia, posicionamento e comunicação para marcas e organizações.",
-              },
-              {
-                title: "Tráfego pago",
-                text: "Planeamento e optimização de campanhas em canais digitais.",
-              },
-              {
-                title: "Social media",
-                text: "Conteúdo e gestão da presença de marcas nas redes sociais.",
-              },
-              {
-                title: "Design",
-                text: "Identidade visual e materiais gráficos para comunicação.",
-              },
-              {
-                title: "Fotógrafo(a)",
-                text: "Produção de fotografia para projectos, campanhas e eventos.",
-              },
-              {
-                title: "Desenvolvedor(a) de software",
-                text: "Criação e manutenção de aplicações e soluções digitais.",
-              },
-            ].map(({ title, text }, index) => (
+            {talentAreas.map(({ title, text }, index) => (
               <article className="inner-value-card" data-reveal key={title}>
                 <span className="inner-card-number">
                   0{index + 1} / TALENTOS
@@ -1564,13 +1376,13 @@ function TalentsPage() {
             tiver.
           </p>
         </div>
-        <TalentsApplicationForm />
+        <TalentsApplicationForm interests={talentAreas.map(({ title }) => title)} contactEmail={contactEmail} />
       </section>
     </>
   );
 }
 
-function TalentsApplicationForm() {
+function TalentsApplicationForm({ interests, contactEmail }: { interests: string[]; contactEmail: string }) {
   const [submissionState, setSubmissionState] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [submissionMessage, setSubmissionMessage] = useState("");
 
@@ -1585,7 +1397,7 @@ function TalentsApplicationForm() {
       const resume = selectedResume instanceof File && selectedResume.size > 0
         ? await prepareResumeFile(selectedResume)
         : undefined;
-      await submitApplication({
+      const created = await submitApplication({
         name: String(fields.get("name") ?? ""),
         email: String(fields.get("email") ?? ""),
         phone: String(fields.get("phone") ?? ""),
@@ -1595,6 +1407,7 @@ function TalentsApplicationForm() {
         website: String(fields.get("website") ?? ""),
         ...(resume ? { resume: { filename: resume.name, base64: await resumeToBase64(resume) } } : {}),
       });
+      if (created) trackEvent("submit_application", { form_name: "talent_application" });
       form.reset();
       setSubmissionState("success");
       setSubmissionMessage("Candidatura recebida. A equipa Softhard entrará em contacto consigo.");
@@ -1634,12 +1447,8 @@ function TalentsApplicationForm() {
             <option disabled value="">
               Seleccione uma área
             </option>
-            <option>Marketing</option>
-            <option>Tráfego pago</option>
-            <option>Social media</option>
-            <option>Design</option>
-            <option>Fotógrafo(a)</option>
-            <option>Desenvolvedor(a) de software</option>
+            {interests.map((interest) => <option key={interest}>{interest}</option>)}
+            <option>Candidatura espontânea</option>
           </select>
         </label>
         <label className="lead-form-wide">
@@ -1679,6 +1488,7 @@ function TalentsApplicationForm() {
           role={submissionState === "error" ? "alert" : "status"}
         >
           {submissionMessage || "Envie a sua candidatura espontânea para a equipa Softhard."}
+          {submissionState === "error" && <> <a href={`mailto:${contactEmail}`}>{contactEmail}</a></>}
         </p>
         <button disabled={submissionState === "sending"} type="submit">
           {submissionState === "sending" ? "A enviar…" : "Enviar candidatura"} <ArrowRight aria-hidden="true" size={17} />
@@ -1688,7 +1498,7 @@ function TalentsApplicationForm() {
   );
 }
 
-function ContactsPage() {
+function ContactsPage({ contactEmail, services }: { contactEmail: string; services: ServiceItem[] }) {
   return (
     <>
       <PageIntro
@@ -1710,38 +1520,60 @@ function ContactsPage() {
             resultados que pretende alcançar.
           </p>
         </div>
-        <LeadCaptureForm />
+        <LeadCaptureForm contactEmail={contactEmail} services={services} />
       </section>
     </>
   );
 }
 
-export default function ContentPages({ route }: { route: AppRoute }) {
+export default function ContentPages({
+  route,
+  services = serviceItems,
+  projects = portfolioItems,
+  clients = clientNames,
+  talentAreas = defaultTalentAreas,
+  sitePages = defaultSitePages,
+  contactEmail = "softhard@dcinvestimentos.com",
+  contentLoaded = false,
+}: {
+  route: AppRoute;
+  services?: ServiceItem[];
+  projects?: PortfolioItem[];
+  clients?: string[];
+  talentAreas?: TalentArea[];
+  sitePages?: SitePagesContent;
+  contactEmail?: string;
+  contentLoaded?: boolean;
+}) {
   if (isBlogPostRoute(route)) {
     return <BlogPostPage slug={route.slice("/noticias/".length)} />;
   }
   if (route.startsWith("/servicos/")) {
-    return <ServiceDetailPage route={route as PageRoute} />;
+    const exists = services.some((service) => route === `/servicos/${service.slug}`);
+    if (!exists) return contentLoaded ? <NotFoundPage /> : <div aria-busy="true" className="page-shell py-20 text-sm text-zinc-500">A carregar conteúdo...</div>;
+    return <ServiceDetailPage route={route} services={services} />;
   }
   if (route.startsWith("/portfolio/")) {
-    return <ProjectDetailPage route={route as PageRoute} />;
+    const exists = projects.some((project) => route === `/portfolio/${project.slug}`);
+    if (!exists) return contentLoaded ? <NotFoundPage /> : <div aria-busy="true" className="page-shell py-20 text-sm text-zinc-500">A carregar conteúdo...</div>;
+    return <ProjectDetailPage route={route} projects={projects} />;
   }
 
   switch (route) {
     case "/sobre":
-      return <AboutPage />;
+      return <AboutPage content={sitePages.about} />;
     case "/servicos":
-      return <ServicesPage />;
+      return <ServicesPage services={services} />;
     case "/productos":
-      return <ProductsPage />;
+      return <ProductsPage content={sitePages.products} product={sitePages.homepage.product} />;
     case "/portfolio":
-      return <PortfolioPage />;
+      return <PortfolioPage projects={projects} clients={clients} />;
     case "/noticias":
       return <NewsPage />;
     case "/talentos":
-      return <TalentsPage />;
+      return <TalentsPage talentAreas={talentAreas} contactEmail={contactEmail} />;
     case "/contactos":
-      return <ContactsPage />;
+      return <ContactsPage contactEmail={contactEmail} services={services} />;
     default:
       return null;
   }

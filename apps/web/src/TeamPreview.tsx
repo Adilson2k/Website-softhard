@@ -1,40 +1,9 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Instagram, X } from "lucide-react";
+import { defaultTeam, type TeamMember } from "../../shared/site-defaults";
 
-const team = [
-  {
-    name: "Denilson Costa",
-    role: "Director Geral",
-    image: "/team/ceo-softhard.jpg",
-    instagram: "https://www.instagram.com/denilson__costa/",
-  },
-  {
-    name: "Vanessa Costa",
-    role: "Directora de Recursos Humanos",
-    image: "/team/Vanessa_Costa.jpg",
-    instagram: "https://www.instagram.com/vanessa_vilhenarh/",
-  },
-  {
-    name: "André Bravo",
-    role: "Director Tecnológico",
-    image: "/team/Andre_bravo.jpg",
-    instagram: "https://www.instagram.com/andrebravo_ao/",
-  },
-  {
-    name: "Husmane André",
-    role: "Coordenador de Operações de Marketing & CRM",
-    image: "/team/Josue_muanza.jpg",
-    instagram: "https://www.instagram.com/husmane_andre30/",
-  },
-  {
-    name: "Josué Muanza",
-    role: "Coordenador de Criações Gráficas",
-    image: "/team/Josue_muanza.jpg",
-    instagram: "https://www.instagram.com/josue.muanza.378/",
-  },
-];
-
-export default function TeamPreview() {
+export default function TeamPreview({ items }: { items?: TeamMember[] }) {
+  const team = items ?? defaultTeam;
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const member = activeIndex === null ? null : team[activeIndex];
 
@@ -52,7 +21,7 @@ export default function TeamPreview() {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [activeIndex]);
+  }, [activeIndex, team.length]);
 
   return (
     <>
@@ -90,16 +59,18 @@ export default function TeamPreview() {
               <h2 id="team-profile-name">{member.name}</h2>
               <p className="team-profile-role">{member.role}</p>
               <div className="team-profile-rule" />
-              <p className="team-profile-description">A biografia e as informações profissionais deste perfil serão acrescentadas quando estiverem disponíveis.</p>
-              <a
-                className="team-profile-social"
-                href={member.instagram}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                <Instagram aria-hidden="true" size={18} />
-                Instagram de {member.name}
-              </a>
+              <p className="team-profile-description">{member.bio || "A biografia e as informações profissionais deste perfil serão acrescentadas quando estiverem disponíveis."}</p>
+              {member.instagram && (
+                <a
+                  className="team-profile-social"
+                  href={member.instagram}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  <Instagram aria-hidden="true" size={18} />
+                  Instagram de {member.name}
+                </a>
+              )}
               <div className="team-profile-controls">
                 <span>← → Para percorrer a equipa</span>
                 <div>

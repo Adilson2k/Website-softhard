@@ -1,16 +1,32 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { 
   FileText, 
   TrendingUp, 
   Plus,
   Loader,
-  AlertCircle
+  AlertCircle,
+  Eye,
+  MessageSquare,
+  RefreshCw,
+  UserPlus,
+  Users,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { useBlogPosts, useAuth } from "../lib/hooks";
+import { apiRequest } from "../lib/api";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
 import { cn } from "../lib/utils";
+
+type AnalyticsSummary = {
+  period: "last_30_days";
+  generatedAt: string;
+  activeUsers: number;
+  sessions: number;
+  leads: number;
+  applications: number;
+  trafficSources: Array<{ source: string; sessions: number }>;
+};
 
 interface StatCardProps {
   label: string;
@@ -50,6 +66,30 @@ function StatCard({ label, value, icon: Icon, trend, delay = 0 }: StatCardProps)
 export default function Dashboard({ onNewPost, onViewToBlog }: { onNewPost: () => void; onViewToBlog?: () => void }) {
   const { user, canAccessCms } = useAuth();
   const { posts: allPosts, loading: postsLoading, error: postsError } = useBlogPosts('all', user, canAccessCms);
+  const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState("");
+  const [analyticsRefreshKey, setAnalyticsRefreshKey] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setAnalyticsLoading(true);
+    apiRequest<AnalyticsSummary>("/admin/analytics/summary", { signal: controller.signal })
+      .then((result) => {
+        setAnalytics(result);
+        setAnalyticsError("");
+      })
+      .catch((cause) => {
+        if (!controller.signal.aborted) {
+          setAnalytics(null);
+          setAnalyticsError(cause instanceof Error ? cause.message : "Não foi possível carregar as métricas.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setAnalyticsLoading(false);
+      });
+    return () => controller.abort();
+  }, [analyticsRefreshKey]);
   
   // Filter for published posts only
   const publishedPosts = allPosts.filter(post => post.status === 'published');
@@ -57,6 +97,8 @@ export default function Dashboard({ onNewPost, onViewToBlog }: { onNewPost: () =
   
   // Get user display name
   const displayName = user?.displayName || user?.email || "Utilizador";
+  const formatMetric = (value: number | undefined) =>
+    value === undefined ? "—" : new Intl.NumberFormat("pt-AO").format(value);
   
   return (
     <div className="space-y-8">
@@ -94,19 +136,56 @@ export default function Dashboard({ onNewPost, onViewToBlog }: { onNewPost: () =
         </div>
       )}
 
-      {/* Stats Grid - Only Real Data */}
-      <div className="grid grid-cols-1 lg:grid-cols-1 gap-4">
-        <StatCard label="Posts Publicados" value={postsLoading ? "-" : publishedPosts.length} icon={FileText} delay={0.2} />
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">
+        <StatCard label="Utilizadores activos · 30 dias" value={analyticsLoading ? "…" : formatMetric(analytics?.activeUsers)} icon={Users} delay={0.1} />
+        <StatCard label="Sessões · 30 dias" value={analyticsLoading ? "…" : formatMetric(analytics?.sessions)} icon={Eye} delay={0.15} />
+        <StatCard label="Leads · 30 dias" value={analyticsLoading ? "…" : formatMetric(analytics?.leads)} icon={MessageSquare} delay={0.2} />
+        <StatCard label="Candidaturas · 30 dias" value={analyticsLoading ? "…" : formatMetric(analytics?.applications)} icon={UserPlus} delay={0.25} />
+        <StatCard label="Posts Publicados" value={postsLoading ? "…" : publishedPosts.length} icon={FileText} delay={0.3} />
       </div>
 
-      {/* TODO: Mock Stats - Commented out until proper data source is available
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Visitas Totais" value="12,482" icon={Users} trend="+12%" delay={0.1} />
-        <StatCard label="Posts Publicados" value={postsLoading ? "-" : publishedPosts.length} icon={FileText} delay={0.2} />
-        <StatCard label="Novas Mensagens" value={MOCK_LEADS.filter(l => l.status === 'new').length} icon={MessageSquare} delay={0.3} />
-        <StatCard label="Tempo Médio" value="4m 32s" icon={Clock} trend="+5%" delay={0.4} />
-      </div>
-      */}
+      <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 p-5 md:p-6">
+          <div>
+            <h2 className="font-bold text-zinc-900">Origens de tráfego</h2>
+            <p className="mt-1 text-xs text-zinc-500">Sessões por origem/meio nos últimos 30 dias</p>
+          </div>
+          <button
+            type="button"
+            disabled={analyticsLoading}
+            onClick={() => setAnalyticsRefreshKey((key) => key + 1)}
+            className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-600 transition hover:bg-zinc-50 disabled:opacity-50"
+          >
+            <RefreshCw size={14} className={analyticsLoading ? "animate-spin" : ""} />
+            Actualizar
+          </button>
+        </header>
+        {analyticsError ? (
+          <p role="alert" className="m-5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 md:m-6">
+            Métricas indisponíveis: {analyticsError}
+          </p>
+        ) : analyticsLoading ? (
+          <div className="flex items-center gap-2 p-6 text-sm text-zinc-500">
+            <Loader size={16} className="animate-spin" /> A carregar métricas do GA4…
+          </div>
+        ) : analytics?.trafficSources.length ? (
+          <ul className="divide-y divide-zinc-100">
+            {analytics.trafficSources.map((source) => (
+              <li key={source.source} className="flex items-center justify-between gap-4 px-5 py-3 text-sm md:px-6">
+                <span className="truncate text-zinc-700">{source.source}</span>
+                <span className="shrink-0 font-semibold text-zinc-900">{formatMetric(source.sessions)} sessões</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="p-6 text-sm text-zinc-500">Ainda não há dados de origem para este período.</p>
+        )}
+        {analytics && !analyticsError && (
+          <p className="border-t border-zinc-100 px-5 py-3 text-[11px] text-zinc-400 md:px-6">
+            Actualizado em {new Date(analytics.generatedAt).toLocaleString("pt-AO")}
+          </p>
+        )}
+      </section>
 
       {/* Recent Posts - Full Width (Previously: lg:col-span-2 due to side Leads panel) */}
       <div className="grid grid-cols-1 gap-6">

@@ -19,7 +19,9 @@ export const pageRoutes = [
 export type PageRoute = (typeof pageRoutes)[number];
 export const notFoundRoute = "/404" as const;
 export type BlogPostRoute = `/noticias/${string}`;
-export type AppRoute = PageRoute | typeof notFoundRoute | BlogPostRoute;
+export type ServiceDetailRoute = `/servicos/${string}`;
+export type PortfolioProjectRoute = `/portfolio/${string}`;
+export type AppRoute = PageRoute | typeof notFoundRoute | BlogPostRoute | ServiceDetailRoute | PortfolioProjectRoute;
 
 export const pageMetadata: Record<
   PageRoute | typeof notFoundRoute,
@@ -111,11 +113,16 @@ export function normalizePageRoute(pathname: string): AppRoute {
   const normalizedPath = pathname.replace(/\/+$/, "") || "/";
   if (pageRoutes.includes(normalizedPath as PageRoute)) return normalizedPath as PageRoute;
   if (isBlogPostRoute(normalizedPath)) return normalizedPath;
+  if (isContentDetailRoute(normalizedPath)) return normalizedPath;
   return notFoundRoute;
 }
 
 export function isBlogPostRoute(pathname: string): pathname is BlogPostRoute {
   return /^\/noticias\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname);
+}
+
+export function isContentDetailRoute(pathname: string): pathname is ServiceDetailRoute | PortfolioProjectRoute {
+  return /^\/(?:servicos|portfolio)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname);
 }
 
 export function getPageMetadata(route: AppRoute) {
@@ -125,5 +132,12 @@ export function getPageMetadata(route: AppRoute) {
       description: "Leia esta notícia no site da SOFTHARD.",
     };
   }
-  return pageMetadata[route];
+  if (route in pageMetadata) return pageMetadata[route as PageRoute | typeof notFoundRoute];
+  if (route.startsWith("/portfolio/")) {
+    return { title: "Projecto | Portfólio SOFTHARD", description: "Conheça este projecto da SOFTHARD." };
+  }
+  if (route.startsWith("/servicos/")) {
+    return { title: "Serviço | SOFTHARD Angola", description: "Conheça os serviços da SOFTHARD." };
+  }
+  return pageMetadata[notFoundRoute];
 }

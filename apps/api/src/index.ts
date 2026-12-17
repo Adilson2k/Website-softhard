@@ -3,10 +3,12 @@ import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
 import * as rateLimit from "express-rate-limit";
 import { randomUUID } from "node:crypto";
+import { adminAnalyticsRouter } from "./analytics.js";
 import { blobRouter } from "./blob.js";
 import { adminLeadsRouter, publicApplicationsRouter, publicLeadsRouter } from "./leads.js";
 import { reportApiFailure } from "./observability.js";
 import { adminPostsRouter, publicPostsRouter } from "./posts.js";
+import { adminSiteContentRouter, publicSiteContentRouter } from "./site-content.js";
 import { sessionRouter } from "./session.js";
 import { adminUsersRouter } from "./users.js";
 
@@ -76,8 +78,11 @@ const applicationSubmissionLimit = rateLimit.rateLimit({
 app.use("/api/applications", applicationSubmissionLimit, express.json({ limit: "3mb" }), publicApplicationsRouter);
 app.use(express.json({ limit: "64kb" }));
 app.use("/api/posts", publicPostsRouter);
+app.use("/api/content", publicSiteContentRouter);
 app.use("/api/auth", sessionRouter);
+app.use("/api/admin/analytics", adminAnalyticsRouter);
 app.use("/api/admin/posts", adminPostsRouter);
+app.use("/api/admin/content", adminSiteContentRouter);
 app.use("/api/leads", leadSubmissionLimit, publicLeadsRouter);
 app.use("/api/admin/leads", adminLeadsRouter);
 app.use("/api/admin/users", adminUsersRouter);

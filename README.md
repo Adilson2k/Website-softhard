@@ -4,7 +4,7 @@ Monorepo npm com aplicações independentes:
 
 - `apps/web`: React, Vite, TypeScript, Tailwind CSS v4 e componentes compatíveis com shadcn/ui.
 - `apps/api`: Express e TypeScript.
-- `apps/cms`: CMS de posts e pedidos, servido pela API Express.
+- `apps/cms`: CMS de conteúdos do website, notícias, pedidos e utilizadores, servido pela API Express.
 
 ## Requisitos
 - Node.js LTS
@@ -23,7 +23,7 @@ O frontend institucional inicia em `http://localhost:5174`, o CMS em `http://loc
 
 ## CMS
 
-O CMS de posts e pedidos corre em `http://localhost:3002`. Para iniciar tudo de uma vez, execute `npm run dev` na raiz do monorepo. A configuração local está descrita em `apps/cms/README.md`.
+O CMS corre em `http://localhost:3002`. Além de notícias e pedidos, **Conteúdo** gere serviços, clientes/parceiros, equipa, portfólio, áreas de talento e contactos; **Páginas** gere o banner, destaques, apresentação da Softhard, OPS e página Sobre. A configuração local está descrita em `apps/cms/README.md`.
 
 ## shadcn/ui
 
@@ -39,6 +39,9 @@ Pop-Location
 
 - `GET /api/health`: verifica se a API está ativa.
 - `GET /api/posts` e `GET /api/posts/:slug`: artigos publicados nas notícias.
+- `GET /api/content`: conteúdo institucional publicado, servido com cache CDN de 60 segundos.
+- `/api/admin/content`: gestão autenticada de conteúdos institucionais e contactos.
+- `/api/admin/content/pages`: edição autenticada dos textos da página inicial, Sobre e Productos.
 - `/api/admin/posts`: gestão de artigos com token Firebase (admin/editor).
 - `POST /api/leads`: recebe pedidos do formulário de contactos, valida-os e limita o volume de submissões.
 - `/api/admin/leads`: consulta e acompanha pedidos no funil (admin).
@@ -46,6 +49,7 @@ Pop-Location
 - `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` e `FIREBASE_PRIVATE_KEY` configuram Firebase Admin como segredos de ambiente; também é aceite `FIREBASE_SERVICE_ACCOUNT_JSON`. Veja `apps/api/README.md`; não adicione credenciais ao Git.
 - `CORS_ORIGIN` define a allowlist de origens (padrão `http://localhost:5174,http://localhost:3002`; aceita uma lista separada por vírgulas).
 - `VITE_API_URL` no frontend permite substituir a URL base da API; por padrão, o frontend usa `/api` e o proxy do Vite encaminha os pedidos locais para `http://localhost:3001`.
+- `VITE_GA4_MEASUREMENT_ID` configura o Google Analytics 4 do website; por padrão, usa a propriedade `G-84D9H84QDV`. O tracking só é carregado em builds de produção.
 
 ## Build
 
@@ -59,7 +63,7 @@ O build gera HTML pré-renderizado para a página inicial, as páginas instituci
 
 O `vercel.json` na raiz configura os três serviços do monorepo: website em `/`, CMS em `/cms` e API em `/api`. No projecto Vercel, ligue o repositório com a raiz definida para a raiz do monorepo e seleccione **Services** como Framework Preset. A funcionalidade Services está em beta e requer esta configuração do projecto.
 
-Configure as variáveis no ambiente do projecto Vercel. Para a API: `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `CMS_ADMIN_EMAILS`, `BLOB_READ_WRITE_TOKEN` e `CORS_ORIGIN` com os domínios exactos do CMS e do website. Para o CMS: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` e `VITE_API_URL`. Se os projectos estiverem em domínios Vercel separados, defina `VITE_API_URL` como a origem da API terminada em `/api`, por exemplo `https://web-api-sh.vercel.app/api`. Quando o CMS for implantado como projecto próprio no domínio raiz, deixe `VITE_CMS_BASE_PATH` por configurar; se for servido sob `/cms` junto do website, defina `VITE_CMS_BASE_PATH=/cms/`.
+Configure as variáveis no ambiente do projecto Vercel. Para a API: `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `CMS_ADMIN_EMAILS`, `BLOB_READ_WRITE_TOKEN` e `CORS_ORIGIN` com os domínios exactos do CMS e do website. Para os relatórios GA4 no CMS, configure também `GA4_PROPERTY_ID` (ID numérico da propriedade) e `GA4_SERVICE_ACCOUNT_JSON` (segredo server-side; conta de serviço com acesso Viewer à propriedade). Para o CMS: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` e `VITE_API_URL`. Para o website, `VITE_GA4_MEASUREMENT_ID` pode substituir o ID GA4 padrão `G-84D9H84QDV`. Se os projectos estiverem em domínios Vercel separados, defina `VITE_API_URL` como a origem da API terminada em `/api`, por exemplo `https://web-api-sh.vercel.app/api`. Quando o CMS for implantado como projecto próprio no domínio raiz, deixe `VITE_CMS_BASE_PATH` por configurar; se for servido sob `/cms` junto do website, defina `VITE_CMS_BASE_PATH=/cms/`.
 
 Para executar localmente com o CLI do Vercel instalado e autenticado, use `vercel dev` na raiz do monorepo.
 
@@ -70,6 +74,8 @@ Para executar localmente com o CLI do Vercel instalado e autenticado, use `verce
 - O formulário de contactos envia pedidos para a API; a gravação no Firestore exige a configuração de Firebase Admin.
 - A página de Talentos apresenta as áreas profissionais da Softhard e recebe candidaturas espontâneas com CV opcional em PDF, DOC ou DOCX.
 - A página `404.html` apresenta o erro para endereços desconhecidos e usa `noindex` para evitar que seja indexada como conteúdo.
+- O site importa os conteúdos estáticos actuais para o Firestore através de `npm run seed:site-content --workspace=api`; o comando só preenche colecções vazias e nunca migra candidaturas.
+- O conteúdo gerido pelo CMS é servido pela API com cache e revalidação; o HTML pré-renderizado continua a fornecer a estrutura e os conteúdos de fallback até à resposta da API.
 - Título, descrição, Open Graph, Twitter Cards, dados estruturados `Organization`, hierarquia semântica e `robots.txt`.
 - Idioma definido como português de Angola (`pt-AO`); contactos empresariais e Instagram incluídos nos dados estruturados.
 - O domínio oficial ainda é necessário para configurar URL canónica, sitemap e dados estruturados completos.

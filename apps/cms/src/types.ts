@@ -1,1 +1,1 @@
-export type View = "dashboard" | "blog" | "leads" | "editor" | "settings";
+export type View = "dashboard" | "blog" | "leads" | "content" | "pages" | "editor" | "settings";

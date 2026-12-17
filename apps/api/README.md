@@ -1,6 +1,6 @@
 # Softhard CMS API
 
-Express API for institutional news articles and contact-lead workflows. Firestore access stays on the server through Firebase Admin; never commit service-account files or credentials.
+Express API for public site content, institutional news articles, and contact-lead workflows. Firestore access stays on the server through Firebase Admin; never commit service-account files or credentials.
 
 ## Local setup
 
@@ -22,6 +22,16 @@ The web app defaults to `/api`; the Vite development proxy forwards these reques
 | GET | `/api/posts` | Public | Published posts; optional `category` query |
 | GET | `/api/posts/:slug` | Public | One published post by slug |
 | GET | `/api/posts/sitemap.xml` | Public | XML sitemap of published article URLs |
+| GET | `/api/content` | Public | Published services, clients, team, portfolio, talent areas, and public contact settings; CDN cache for 60 seconds |
+| GET | `/api/admin/content/pages` | Firebase admin/editor | Read editable homepage, About, and product-page copy |
+| PUT | `/api/admin/content/pages` | Firebase admin/editor | Update validated homepage, About, and product-page copy |
+| GET | `/api/admin/analytics/summary` | Firebase admin/editor | GA4 summary for the last 30 days: active users, sessions, leads, applications, and top traffic sources |
+| GET | `/api/admin/content/:type` | Firebase admin/editor | List managed content; `:type` is `services`, `clients`, `team`, `portfolio`, or `talent-areas` |
+| POST | `/api/admin/content/:type` | Firebase admin/editor | Create a draft or published content item |
+| PATCH | `/api/admin/content/:type/:id` | Firebase admin/editor | Update a content item or change its publication status |
+| DELETE | `/api/admin/content/:type/:id` | Firebase admin | Delete a content item |
+| GET | `/api/admin/content/settings` | Firebase admin | Read public contact/footer settings |
+| PUT | `/api/admin/content/settings` | Firebase admin | Update public contact/footer settings |
 | GET | `/api/admin/posts` | Firebase admin/editor | List posts; optional `status=draft\|published` |
 | POST | `/api/admin/posts` | Firebase admin/editor | Create a post |
 | PATCH | `/api/admin/posts/:id` | Firebase admin/editor | Update a post or publish/unpublish it |
@@ -53,6 +63,12 @@ Administrators can permanently delete user accounts from Firebase Authentication
 
 Posts store `title`, unique `slug`, `content`, `coverImage`, `author`, `authorId`, `category`, `tags`, `status`, `publishedAt`, `createdAt`, `updatedAt`, and optional `seo.metaTitle` / `seo.metaDescription`. Status is `draft` or `published`. Public endpoints only return published records. Content is treated as text by the public web app; rich text is not inserted as raw HTML.
 
+### Site content
+
+The public-content endpoint reads `site_services`, `site_clients`, `site_team`, `site_portfolio`, and `site_talent_areas`. Each record has a unique slug within its collection, a `draft` or `published` status, and a `sortOrder`; only published records are returned publicly. Contact and footer data live in `site_settings/public`; editable home, About, and product-page copy is in `site_pages/public`. Public responses use `Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=300`, so CMS changes normally appear within a minute while the CDN can serve stale content during revalidation.
+
+Run `npm run seed:site-content --workspace=api` once after Firebase Admin is configured to import the current website defaults. The script only populates empty collections and skips existing settings/content, so it is safe to retry after partial failure. It does not import candidate applications or other lead data. Editors can manage published site content and institutional pages; only administrators can delete items or change contact settings.
+
 ### `leads`
 
 Contact requests and spontaneous applications share this collection. Applications store candidate contact details, area of interest, presentation, optional portfolio URL, and the private Blob pathname and filename for an optional CV. CVs are private, never exposed in public API responses, and can only be downloaded through the admin-only resume route. New records start at `new`; lead reads and updates require an admin token. Public forms are limited to five submissions per IP per 15 minutes and silently discard forms that fill the hidden honeypot field. CVs must be valid PDF, legacy DOC, or DOCX files no larger than 2 MB after client-side best-effort optimization.
@@ -61,6 +77,7 @@ Contact requests and spontaneous applications share this collection. Application
 
 - `FIREBASE_PROJECT_ID` is required when a Firestore operation or token verification runs. No credentials are bundled with this source.
 - `PUBLIC_SITE_URL` optionally sets the HTTPS site origin used in the published-articles sitemap; defaults to `https://website-softhard.vercel.app`.
+- `GA4_PROPERTY_ID` is the numeric GA4 property ID (not the web stream Measurement ID). `GA4_SERVICE_ACCOUNT_JSON` is a server-only service account JSON key. Enable the Google Analytics Data API and grant that service account Viewer access to the GA4 property. The CMS endpoint returns aggregated read-only metrics and caches results for five minutes. Never expose the service account key to the web or CMS frontend.
 - `CMS_ADMIN_EMAILS` accepts a comma-separated list of verified admin addresses.
 - `BLOB_READ_WRITE_TOKEN` is the public Blob store token used for CMS images. `BLOB_PRIVATE_READ_WRITE_TOKEN` is the token for a separate Blob store configured with private access and used for CVs. Do not prefix either token with `VITE_` or put them in the CMS environment.
 - `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` are service-account fields and must be configured as secrets for deployment.

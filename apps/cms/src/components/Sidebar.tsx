@@ -3,6 +3,8 @@ import {
   LayoutDashboard,
   Newspaper,
   Mail,
+  PanelsTopLeft,
+  FileText,
   ChevronRight,
   LogOut,
   X,
@@ -26,6 +28,8 @@ interface SidebarProps {
 const navItems = [
   { id: "dashboard" as View, label: "Dashboard", icon: LayoutDashboard },
   { id: "blog" as View, label: "Notícias", icon: Newspaper },
+  { id: "content" as View, label: "Conteúdo", icon: PanelsTopLeft },
+  { id: "pages" as View, label: "Páginas", icon: FileText },
   { id: "leads" as View, label: "Pedidos", icon: Mail },
 ];
 

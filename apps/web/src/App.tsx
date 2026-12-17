@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useRef,
   useState,
@@ -13,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Cpu,
+  Instagram,
   Mail,
   MapPin,
   Menu,
@@ -25,18 +27,26 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { trackEvent, trackPageView } from "./lib/analytics";
 import ContentPages, {
   LeadCaptureForm,
   NotFoundPage,
+  clientLogos,
+  clientNames,
+  defaultSiteSettings,
   portfolioItems,
   ProductSpotlight,
   ServiceCards,
+  serviceItems,
 } from "./ContentPages";
 import TeamPreview from "./TeamPreview";
+import { getPublicSiteContent, type PublicSiteContent } from "./lib/api";
+import { defaultSitePages } from "../../shared/site-defaults";
 import {
   normalizePageRoute,
   notFoundRoute,
   getPageMetadata,
+  isContentDetailRoute,
   isBlogPostRoute,
   pageRoutes,
   type AppRoute,
@@ -52,67 +62,19 @@ const navigation = [
   { label: "Contactos", href: "/contactos/" },
 ];
 
-const highlights = [
-  {
-    number: "01",
-    title: "Serviços",
-    description:
-      "Marketing corporativo e estratégia digital para aproximar marcas, pessoas e organizações.",
-    href: "/servicos/",
-    icon: Cpu,
-  },
-  {
-    number: "02",
-    title: "Productos",
-    description:
-      "Conheça o OPS e os productos relacionados com Marketing da Softhard.",
-    href: "/productos/",
-    icon: Package,
-  },
-  {
-    number: "03",
-    title: "Portfólio",
-    description:
-      "Conheça alguns trabalhos e experiências realizados pela Softhard.",
-    href: "/portfolio/",
-    icon: ArrowUpRight,
-  },
-];
+const highlightIcons = [Cpu, Package, ArrowUpRight];
 
-const heroSlides = [
-  {
-    image: "/softhard-field.jpg",
-    eyebrow: "Marketing corporativo e estratégia digital",
-    title: "Estratégia que aproxima",
-    highlight: "marcas e pessoas.",
-    description:
-      "Ajudamos organizações a alinhar a sua comunicação, presença digital e objectivos de negócio.",
-    action: "Conheça os nossos serviços",
-    href: "/servicos/",
-  },
-  {
-    image: "/acqua-eta.jpg",
-    eyebrow: "Soluções pensadas para o impacto",
-    title: "Ideias que ganham",
-    highlight: "vida no terreno.",
-    description:
-      "Conheça projectos e experiências que fazem parte do portfólio da Softhard.",
-    action: "Explorar o portfólio",
-    href: "/portfolio/",
-  },
-  {
-    image: "/odebrecht-corrida.jpg",
-    eyebrow: "Criatividade, comunicação e experiência",
-    title: "Cada marca tem",
-    highlight: "uma história.",
-    description:
-      "Criamos ligações entre organizações, comunidades e as pessoas que lhes dão vida.",
-    action: "Fale connosco",
-    href: "/contactos/",
-  },
-];
-
-function SiteFooter({ isHome }: { isHome: boolean }) {
+function SiteFooter({
+  isHome,
+  settings,
+}: {
+  isHome: boolean;
+  settings: PublicSiteContent["settings"];
+}) {
+  const email = settings?.email ?? defaultSiteSettings.email;
+  const phone = settings?.phone ?? defaultSiteSettings.phone;
+  const city = settings ? settings.city : defaultSiteSettings.city;
+  const footerDescription = settings?.footerDescription ?? defaultSiteSettings.footerDescription;
   return (
     <footer className="site-footer">
       <div className="page-shell footer-main">
@@ -121,8 +83,8 @@ function SiteFooter({ isHome }: { isHome: boolean }) {
             <img alt="Softhard" className="brand-logo" src="/logo-softhard.png" />
             <span className="brand-tagline">CRESCIMENTO DIGITAL &amp; CORPORATIVO</span>
           </a>
-          <p>Estratégia digital corporativa, comunicação e produção audiovisual para organizações em Angola.</p>
-          <span className="footer-location"><MapPin aria-hidden="true" size={15} /> Luanda, Angola</span>
+          <p>{footerDescription}</p>
+          {(city || settings?.address) && <span className="footer-location"><MapPin aria-hidden="true" size={15} /> {[settings?.address, city].filter(Boolean).join(", ")}</span>}
         </div>
 
         <nav aria-label="Navegação do rodapé" className="footer-column">
@@ -147,8 +109,9 @@ function SiteFooter({ isHome }: { isHome: boolean }) {
 
         <div className="footer-column footer-contact">
           <h2>Fale connosco</h2>
-          <a href="mailto:softhard@dcinvestimentos.com"><Mail aria-hidden="true" size={16} /> softhard@dcinvestimentos.com</a>
-          <a href="tel:+244932799790"><Phone aria-hidden="true" size={16} /> +244 932 799 790</a>
+          <a href={`mailto:${email}`}><Mail aria-hidden="true" size={16} /> {email}</a>
+          <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}><Phone aria-hidden="true" size={16} /> {phone}</a>
+          {settings?.instagram && <a href={settings.instagram} rel="noopener noreferrer" target="_blank"><Instagram aria-hidden="true" size={16} /> Instagram</a>}
           <a className="footer-contact-cta" href="/contactos/">Contactos e pedidos <ArrowUpRight aria-hidden="true" size={16} /></a>
         </div>
       </div>
@@ -161,17 +124,6 @@ function SiteFooter({ isHome }: { isHome: boolean }) {
   );
 }
 
-const clientLogos = [
-  { name: "NP Gandour Angola", image: "/NP_Gandoor.png" },
-  { name: "Refriango", image: "/refriango.jpg" },
-  { name: "Chef's Borges", image: "/Chefes-borges.jpg" },
-  { name: "Restaurante Ceano", image: "/ceano.jpg" },
-  { name: "Royal", image: "/Royal.jpeg", imageClass: "client-logo-image-royal" },
-  { name: "Torinho Eventos", image: "/ju-torinho.jpeg" },
-  { name: "Delicate Angola", image: "/delicate.jpeg" },
-  { name: "Restaurante Moquecas", image: "/moquecas.jpg" },
-];
-
 function App({ initialPath }: { initialPath?: string } = {}) {
   const [pathname, setPathname] = useState<AppRoute>(() =>
     normalizePageRoute(
@@ -180,7 +132,6 @@ function App({ initialPath }: { initialPath?: string } = {}) {
     ),
   );
   const isHome = pathname === "/";
-  const isNotFound = pathname === notFoundRoute;
   const [menuOpen, setMenuOpen] = useState(false);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
@@ -194,7 +145,48 @@ function App({ initialPath }: { initialPath?: string } = {}) {
   });
   const suppressPortfolioClickRef = useRef(false);
   const hasMountedRef = useRef(false);
-  const activeHeroSlide = heroSlides[heroSlideIndex];
+  const [siteContent, setSiteContent] = useState<PublicSiteContent | null>(null);
+  const [siteContentLoaded, setSiteContentLoaded] = useState(false);
+  const homeServices = siteContent?.managed.services ? siteContent.services : serviceItems;
+  const homePortfolioItems = siteContent?.managed.portfolio ? siteContent.portfolioProjects : portfolioItems;
+  const homeClientLogos = siteContent?.managed.clients
+    ? siteContent.clients.map(({ name, image }) => ({ name, image }))
+    : clientLogos;
+  const pageClients = siteContent?.managed.clients ? siteContent.clients.map(({ name }) => name) : clientNames;
+  const pageTalentAreas = siteContent?.managed.talentAreas ? siteContent.talentAreas : undefined;
+  const sitePages = siteContent?.managed.pages && siteContent.pages ? siteContent.pages : defaultSitePages;
+  const homePage = sitePages.homepage;
+  const heroSlides = homePage.heroSlides;
+  const contactEmail = siteContent?.settings?.email ?? "softhard@dcinvestimentos.com";
+  const contentDetailExists = !isContentDetailRoute(pathname) || (pathname.startsWith("/servicos/")
+    ? homeServices.some((service) => pathname === `/servicos/${service.slug}`)
+    : homePortfolioItems.some((project) => pathname === `/portfolio/${project.slug}`));
+  const isNotFound = pathname === notFoundRoute || (siteContentLoaded && !contentDetailExists);
+  const activeHeroSlide = heroSlides[heroSlideIndex % heroSlides.length];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getPublicSiteContent(controller.signal)
+      .then(setSiteContent)
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          console.error("Could not load dynamic website content; static content remains active.", error);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSiteContentLoaded(true);
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    setPortfolioIndex(0);
+    portfolioTrackRef.current?.scrollTo({ left: 0 });
+  }, [homePortfolioItems.length]);
+
+  useEffect(() => {
+    setHeroSlideIndex((index) => index % heroSlides.length);
+  }, [heroSlides.length]);
 
   useEffect(() => {
     if (
@@ -210,7 +202,7 @@ function App({ initialPath }: { initialPath?: string } = {}) {
     }, 6500);
 
     return () => window.clearInterval(timer);
-  }, [heroPaused, isHome]);
+  }, [heroPaused, heroSlides.length, isHome]);
 
   useEffect(() => {
     const revealItems = Array.from(
@@ -256,7 +248,19 @@ function App({ initialPath }: { initialPath?: string } = {}) {
   }, []);
 
   useEffect(() => {
-    const metadata = getPageMetadata(pathname);
+    const service = pathname.startsWith("/servicos/")
+      ? homeServices.find((item) => pathname === `/servicos/${item.slug}`)
+      : undefined;
+    const project = pathname.startsWith("/portfolio/")
+      ? homePortfolioItems.find((item) => pathname === `/portfolio/${item.slug}`)
+      : undefined;
+    const metadata = isNotFound
+      ? getPageMetadata(notFoundRoute)
+      : service
+        ? { title: `${service.title} | Serviços SOFTHARD`, description: service.description }
+        : project
+          ? { title: `${project.title} | Portfólio SOFTHARD`, description: project.summary }
+          : getPageMetadata(pathname);
     document.title = metadata.title;
     const description = document.querySelector<HTMLMetaElement>(
       'meta[name="description"]',
@@ -287,7 +291,25 @@ function App({ initialPath }: { initialPath?: string } = {}) {
     } else {
       hasMountedRef.current = true;
     }
-  }, [isNotFound, pathname]);
+  }, [homePortfolioItems, homeServices, isNotFound, pathname]);
+
+  useEffect(() => {
+    trackPageView(pathname);
+  }, [pathname]);
+
+  useEffect(() => {
+    const handleContactLinkClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const link = event.target.closest<HTMLAnchorElement>('a[href^="tel:"], a[href^="mailto:"]');
+      if (!link) return;
+      trackEvent("contact_link_click", {
+        method: link.protocol === "tel:" ? "phone" : "email",
+      });
+    };
+
+    document.addEventListener("click", handleContactLinkClick);
+    return () => document.removeEventListener("click", handleContactLinkClick);
+  }, []);
 
   function closeMenu() {
     setMenuOpen(false);
@@ -641,8 +663,10 @@ function App({ initialPath }: { initialPath?: string } = {}) {
 
         <section aria-label="Áreas em destaque" className="highlights-section">
           <div className="page-shell highlights-grid">
-            {highlights.map(
-              ({ number, title, description, href, icon: Icon }) => (
+            {homePage.highlights.map(
+              ({ number, title, description, href }, index) => {
+                const Icon = highlightIcons[index % highlightIcons.length];
+                return (
                 <a
                   className="highlight-card"
                   data-reveal
@@ -659,7 +683,8 @@ function App({ initialPath }: { initialPath?: string } = {}) {
                     <ArrowUpRight size={18} />
                   </span>
                 </a>
-              ),
+                );
+              },
             )}
           </div>
         </section>
@@ -670,49 +695,45 @@ function App({ initialPath }: { initialPath?: string } = {}) {
           id="sobre"
         >
           <div className="section-kicker">
-            <span>01</span> / QUEM SOMOS
+            <span>01</span> / {homePage.about.kicker}
           </div>
           <div className="about-grid" data-reveal>
             <h2 className="section-heading" id="about-title">
-              Estratégia digital corporativa com{" "}
-              <span>propósito.</span>
+              {homePage.about.title}{" "}
+              <span>{homePage.about.highlight}</span>
             </h2>
             <div className="about-copy">
-              <p>
-                A SOFTHARD é uma empresa angolana especializada em Estratégia Digital Corporativa. Conheça a nossa abordagem, serviços, productos e os nossos feitos pelo mercado angolano.
-              </p>
+              <p>{homePage.about.description}</p>
               <a className="text-link" href="/sobre/">
-                Saiba mais sobre a SOFTHARD{" "}
+                {homePage.about.linkLabel}{" "}
                 <ArrowRight aria-hidden="true" size={17} />
               </a>
             </div>
           </div>
           <div className="about-showcase" data-reveal>
             <img
-              alt="Profissionais numa visita de campo a uma instalação industrial"
+              alt={homePage.about.showcaseAlt}
               decoding="async"
               loading="lazy"
-              src="/softhard-field.jpg"
+              src={homePage.about.showcaseImage}
             />
             <div className="about-showcase-copy">
-              <p className="section-kicker">SOFTHARD / ANGOLA</p>
-              <h3>Da estratégia à experiência no terreno.</h3>
-              <p>
-                Aproximamos estratégia, comunicação e tecnologia para apoiar
-                marcas e organizações no contexto angolano.
-              </p>
+              <p className="section-kicker">{homePage.about.showcaseEyebrow}</p>
+              <h3>{homePage.about.showcaseTitle}</h3>
+              <p>{homePage.about.showcaseDescription}</p>
               <a className="text-link" href="/sobre/">
-                Conheça a nossa abordagem{" "}
+                {homePage.about.showcaseLinkLabel}{" "}
                 <ArrowRight aria-hidden="true" size={17} />
               </a>
             </div>
           </div>
           <div className="about-ribbon">
-            <span>Marketing corporativo</span>
-            <span aria-hidden="true" />
-            <span>Estratégia digital</span>
-            <span aria-hidden="true" />
-            <span>Ideias que avançam</span>
+            {homePage.about.ribbonItems.map((item, index) => (
+              <Fragment key={`${index}-${item}`}>
+                {index > 0 && <span aria-hidden="true" />}
+                <span>{item}</span>
+              </Fragment>
+            ))}
           </div>
         </section>
 
@@ -739,15 +760,17 @@ function App({ initialPath }: { initialPath?: string } = {}) {
                   className={`client-logo-group${isDuplicate ? " client-logo-group-duplicate" : ""}`}
                   key={isDuplicate ? "duplicate" : "original"}
                 >
-                  {clientLogos.map((logo) => (
+                  {homeClientLogos.map((logo) => (
                     <li className="client-logo-card" key={logo.name}>
-                      <img
-                        alt={isDuplicate ? "" : logo.name}
-                        className={`client-logo-image${logo.imageClass ? ` ${logo.imageClass}` : ""}`}
-                        decoding="async"
-                        loading="lazy"
-                        src={logo.image}
-                      />
+                      {logo.image ? (
+                        <img
+                          alt={isDuplicate ? "" : logo.name}
+                          className={`client-logo-image${"imageClass" in logo && logo.imageClass ? ` ${logo.imageClass}` : ""}`}
+                          decoding="async"
+                          loading="lazy"
+                          src={logo.image}
+                        />
+                      ) : <span>{logo.name}</span>}
                     </li>
                   ))}
                 </ul>
@@ -756,7 +779,7 @@ function App({ initialPath }: { initialPath?: string } = {}) {
           </div>
         </section>
 
-        <TeamPreview />
+        <TeamPreview items={siteContent?.managed.team ? siteContent.teamMembers : undefined} />
 
         <section
           aria-labelledby="services-title"
@@ -786,6 +809,7 @@ function App({ initialPath }: { initialPath?: string } = {}) {
             <ServiceCards
               actionLabel="Saber mais"
               limit={3}
+              services={homeServices}
             />
           </div>
         </section>
@@ -796,43 +820,26 @@ function App({ initialPath }: { initialPath?: string } = {}) {
           id="productos"
         >
           <div className="section-kicker">
-            <span>03</span> / PRODUCTOS
+            <span>{homePage.product.sectionNumber}</span> / {homePage.product.eyebrow}
           </div>
           <div className="products-intro">
             <h2 className="section-heading" id="products-title">
-              Tecnologia com <span>identidade Softhard.</span>
+              {homePage.product.title} <span>{homePage.product.highlight}</span>
             </h2>
-            <p className="section-intro">
-              Conheça os productos tecnológicos e as soluções relacionadas com
-              Marketing que integram o nosso portefólio.
-            </p>
+            <p className="section-intro">{homePage.product.description}</p>
           </div>
           <ProductSpotlight
-            actionLabel="Explorar o OPS"
+            actionLabel={homePage.product.actionLabel}
+            productTitle={homePage.product.spotlightTitle}
             description={
               <div className="product-spotlight-description">
-                <h4>Mais controlo para o seu negócio. Mais motivos para os seus clientes voltarem.</h4>
-                <p>
-                  Uma solução inteligente de gestão operacional e fidelização,
-                  desenvolvida especialmente para restaurantes e negócios de
-                  restauração.
-                </p>
-                <p>
-                  Tenha uma visão clara do desempenho do seu negócio, identifique
-                  onde está a ganhar ou perder dinheiro, descubra quais são os
-                  produtos mais vendidos e quais precisam de maior atenção. Com
-                  relatórios e recomendações estratégicas, o sistema transforma
-                  os dados do seu estabelecimento em informações úteis para
-                  optimizar operações, melhorar resultados e tomar decisões mais
-                  inteligentes.{" "}
-                  <strong>
-                    Mais inteligência na gestão. Mais clientes fidelizados.
-                    Melhores resultados para o seu negócio.
-                  </strong>
-                </p>
+                <h4>{homePage.product.headline}</h4>
+                <p>{homePage.product.summary}</p>
+                {homePage.product.details.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                <p><strong>{homePage.product.closing}</strong></p>
               </div>
             }
-            href="/productos/"
+            href={homePage.product.href}
           />
         </section>
 
@@ -875,7 +882,7 @@ function App({ initialPath }: { initialPath?: string } = {}) {
             role="region"
             tabIndex={0}
           >
-            {portfolioItems.map((item, index) => (
+            {homePortfolioItems.map((item, index) => (
               <figure
                 className="portfolio-card"
                 data-portfolio-card
@@ -907,12 +914,12 @@ function App({ initialPath }: { initialPath?: string } = {}) {
           </div>
           <div className="page-shell portfolio-controls">
             <p className="portfolio-count">
-              {String(portfolioIndex + 1).padStart(2, "0")} /{" "}
-              {String(portfolioItems.length).padStart(2, "0")}
+              {String(homePortfolioItems.length ? portfolioIndex + 1 : 0).padStart(2, "0")} /{" "}
+              {String(homePortfolioItems.length).padStart(2, "0")}
             </p>
             <div className="portfolio-control-group">
               <div aria-label="Escolher trabalho" className="portfolio-pagination">
-                {portfolioItems.map((item, index) => (
+                {homePortfolioItems.map((item, index) => (
                   <button
                     aria-label={`Ver ${item.title}`}
                     aria-pressed={portfolioIndex === index}
@@ -938,7 +945,7 @@ function App({ initialPath }: { initialPath?: string } = {}) {
                 </button>
                 <button
                   aria-label="Próximo trabalho"
-                  disabled={portfolioIndex === portfolioItems.length - 1}
+                  disabled={portfolioIndex >= homePortfolioItems.length - 1}
                   onClick={() => scrollPortfolio(1)}
                   type="button"
                 >
@@ -1040,7 +1047,7 @@ function App({ initialPath }: { initialPath?: string } = {}) {
                   contexto e o que pretende alcançar.
                 </p>
               </div>
-              <LeadCaptureForm />
+              <LeadCaptureForm contactEmail={contactEmail} services={homeServices} />
             </div>
             <span aria-hidden="true" className="contact-decoration">
               SOFTHARD
@@ -1049,11 +1056,20 @@ function App({ initialPath }: { initialPath?: string } = {}) {
         </section>
           </>
         ) : (
-          <ContentPages route={pathname} />
+          <ContentPages
+            route={pathname}
+            services={homeServices}
+            projects={homePortfolioItems}
+            clients={pageClients}
+            talentAreas={pageTalentAreas}
+            sitePages={sitePages}
+            contactEmail={contactEmail}
+            contentLoaded={siteContentLoaded}
+          />
         )}
       </main>
 
-      <SiteFooter isHome={isHome} />
+      <SiteFooter isHome={isHome} settings={siteContent?.settings ?? null} />
     </div>
   );
 }

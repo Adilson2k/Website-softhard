@@ -8,11 +8,13 @@ import LeadsManager from "./components/LeadsManager";
 import Editor from "./components/Editor";
 import Login from "./components/Login";
 import AdminSettings from "./components/AdminSettings";
+import SiteContentManager from "./components/SiteContentManager";
+import SitePagesManager from "./components/SitePagesManager";
 import { View } from "./types";
 import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "./lib/hooks";
 
-const ENABLED_VIEWS: View[] = ["dashboard", "blog", "leads", "editor", "settings"];
+const ENABLED_VIEWS: View[] = ["dashboard", "blog", "leads", "content", "pages", "editor", "settings"];
 
 function isEnabledView(view: View) {
   return ENABLED_VIEWS.includes(view);
@@ -60,6 +62,10 @@ export default function App() {
         return <BlogManager onEdit={handleEditPost} />;
       case "leads":
         return role === "admin" ? <LeadsManager /> : <Dashboard onNewPost={() => handleEditPost()} onViewToBlog={() => setCurrentView("blog")} />;
+      case "content":
+        return <SiteContentManager isAdmin={role === "admin"} />;
+      case "pages":
+        return <SitePagesManager />;
       case "editor":
         return (
           <Editor
