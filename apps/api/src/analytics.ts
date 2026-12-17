@@ -1,3 +1,4 @@
+import { BigQuery } from "@google-cloud/bigquery";
 import { JWT, OAuth2Client } from "google-auth-library";
 import { Router, type Response } from "express";
 import { requireCmsRole } from "./auth.js";
@@ -21,8 +22,18 @@ type AnalyticsSummary = {
 };
 
 class AnalyticsConfigurationError extends Error {}
+class AnalyticsExportNotReadyError extends Error {}
 
 type AnalyticsCredentials =
+  | {
+      mode: "bigquery";
+      projectId: string;
+      datasetId: string;
+      location: string;
+      timeZone: string;
+      clientEmail: string;
+      privateKey: string;
+    }
   | {
       mode: "oauth";
       clientId: string;
@@ -40,14 +51,25 @@ const cacheDurationMs = 5 * 60 * 1000;
 let cachedSummary: { value: AnalyticsSummary; expiresAt: number } | null = null;
 let pendingSummary: Promise<AnalyticsSummary> | null = null;
 let analyticsClient: JWT | OAuth2Client | null = null;
+let bigQueryClient: BigQuery | null = null;
 
 function getConfig() {
   const propertyId = process.env.GA4_PROPERTY_ID?.trim();
+  const bigQueryProjectId = process.env.GA4_BIGQUERY_PROJECT_ID?.trim();
+  const bigQueryDatasetId = process.env.GA4_BIGQUERY_DATASET?.trim() || `analytics_${propertyId}`;
+  const bigQueryLocation = process.env.GA4_BIGQUERY_LOCATION?.trim() || "EU";
+  const bigQueryTimeZone = process.env.GA4_BIGQUERY_TIME_ZONE?.trim() || "UTC";
   const serviceAccountJson = process.env.GA4_SERVICE_ACCOUNT_JSON;
   const delegatedUser = process.env.GA4_DELEGATED_USER?.trim();
   const oauthClientId = process.env.GA4_OAUTH_CLIENT_ID?.trim();
   const oauthClientSecret = process.env.GA4_OAUTH_CLIENT_SECRET?.trim();
   const oauthRefreshToken = process.env.GA4_OAUTH_REFRESH_TOKEN?.trim();
+  const hasBigQueryConfig = Boolean(
+    bigQueryProjectId ||
+    process.env.GA4_BIGQUERY_DATASET ||
+    process.env.GA4_BIGQUERY_LOCATION ||
+    process.env.GA4_BIGQUERY_TIME_ZONE
+  );
 
   if (!propertyId || !/^\d+$/.test(propertyId)) {
     throw new AnalyticsConfigurationError("GA4 property ID is missing or invalid.");
@@ -55,6 +77,60 @@ function getConfig() {
 
   const oauthValues = [oauthClientId, oauthClientSecret, oauthRefreshToken];
   const hasOAuthConfig = oauthValues.some(Boolean);
+  if (hasBigQueryConfig) {
+    if (
+      !bigQueryProjectId ||
+      !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(bigQueryProjectId) ||
+      !/^[A-Za-z_][A-Za-z0-9_]{0,1023}$/.test(bigQueryDatasetId) ||
+      !/^[A-Za-z0-9-]+$/.test(bigQueryLocation) ||
+      hasOAuthConfig ||
+      serviceAccountJson ||
+      delegatedUser
+    ) {
+      throw new AnalyticsConfigurationError(
+        "Set a valid BigQuery project and do not mix BigQuery with direct GA4 API credentials.",
+      );
+    }
+
+    let clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
+    let privateKey = process.env.FIREBASE_PRIVATE_KEY;
+    const firebaseServiceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    if (firebaseServiceAccountJson) {
+      let firebaseServiceAccount: JsonRecord;
+      try {
+        firebaseServiceAccount = JSON.parse(firebaseServiceAccountJson) as JsonRecord;
+      } catch {
+        throw new AnalyticsConfigurationError("Firebase service account configuration is invalid.");
+      }
+
+      clientEmail = typeof firebaseServiceAccount.client_email === "string"
+        ? firebaseServiceAccount.client_email
+        : undefined;
+      privateKey = typeof firebaseServiceAccount.private_key === "string"
+        ? firebaseServiceAccount.private_key
+        : undefined;
+    }
+
+    if (!clientEmail || !privateKey) {
+      throw new AnalyticsConfigurationError(
+        "BigQuery reporting requires the API's Firebase service-account credentials.",
+      );
+    }
+
+    return {
+      propertyId,
+      credentials: {
+        mode: "bigquery" as const,
+        projectId: bigQueryProjectId,
+        datasetId: bigQueryDatasetId,
+        location: bigQueryLocation,
+        timeZone: bigQueryTimeZone,
+        clientEmail,
+        privateKey: privateKey.replace(/\\n/g, "\n"),
+      },
+    };
+  }
+
   if (hasOAuthConfig) {
     if (!oauthValues.every(Boolean) || serviceAccountJson || delegatedUser) {
       throw new AnalyticsConfigurationError(
@@ -108,6 +184,10 @@ function getConfig() {
 async function getAnalyticsClient() {
   if (analyticsClient) return analyticsClient;
   const config = getConfig();
+  if (config.credentials.mode === "bigquery") {
+    throw new AnalyticsConfigurationError("The GA4 Data API client is unavailable in BigQuery mode.");
+  }
+
   if (config.credentials.mode === "oauth") {
     analyticsClient = new OAuth2Client(
       config.credentials.clientId,
@@ -140,8 +220,122 @@ function metricValue(row: ReportRow | undefined, index: number): number {
   return Number.isFinite(value) ? value : 0;
 }
 
+function getBigQueryClient(credentials: Extract<AnalyticsCredentials, { mode: "bigquery" }>) {
+  if (bigQueryClient) return bigQueryClient;
+  bigQueryClient = new BigQuery({
+    projectId: credentials.projectId,
+    location: credentials.location,
+    credentials: {
+      client_email: credentials.clientEmail,
+      private_key: credentials.privateKey,
+    },
+  });
+  return bigQueryClient;
+}
+
+function bigQueryNumber(value: unknown): number {
+  const result = Number(value ?? 0);
+  return Number.isFinite(result) ? result : 0;
+}
+
+async function fetchBigQuerySummary(
+  credentials: Extract<AnalyticsCredentials, { mode: "bigquery" }>,
+): Promise<AnalyticsSummary> {
+  const client = getBigQueryClient(credentials);
+  let tables;
+  try {
+    [tables] = await client
+      .dataset(credentials.datasetId, { projectId: credentials.projectId, location: credentials.location })
+      .getTables({ maxResults: 1 });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === 404
+    ) {
+      throw new AnalyticsExportNotReadyError();
+    }
+    throw error;
+  }
+
+  if (!tables.some((table) => typeof table.id === "string" && /^events_\d{8}$/.test(table.id))) {
+    throw new AnalyticsExportNotReadyError();
+  }
+
+  const tablePattern = `\`${credentials.projectId}.${credentials.datasetId}.events_*\``;
+  const dateFilter = `_TABLE_SUFFIX BETWEEN FORMAT_DATE(
+    '%Y%m%d',
+    DATE_SUB(CURRENT_DATE(@timeZone), INTERVAL 30 DAY)
+  ) AND FORMAT_DATE(
+    '%Y%m%d',
+    DATE_SUB(CURRENT_DATE(@timeZone), INTERVAL 1 DAY)
+  )`;
+  const queryOptions = {
+    location: credentials.location,
+    params: { timeZone: credentials.timeZone },
+    useLegacySql: false,
+  };
+  const [overviewRows] = await client.query({
+    ...queryOptions,
+    query: `SELECT
+      COUNT(DISTINCT IF(is_active_user, user_pseudo_id, NULL)) AS activeUsers,
+      COUNTIF(event_name = 'session_start') AS sessions,
+      COUNTIF(event_name = 'generate_lead') AS leads,
+      COUNTIF(event_name = 'submit_application') AS applications
+    FROM ${tablePattern}
+    WHERE ${dateFilter}`,
+  });
+  const [sourceRows] = await client.query({
+    ...queryOptions,
+    query: `SELECT
+      CONCAT(
+        COALESCE(
+          NULLIF(session_traffic_source_last_click.cross_channel_campaign.source, ''),
+          NULLIF(session_traffic_source_last_click.manual_campaign.source, ''),
+          NULLIF(collected_traffic_source.manual_source, ''),
+          NULLIF(traffic_source.source, ''),
+          '(not set)'
+        ),
+        ' / ',
+        COALESCE(
+          NULLIF(session_traffic_source_last_click.cross_channel_campaign.medium, ''),
+          NULLIF(session_traffic_source_last_click.manual_campaign.medium, ''),
+          NULLIF(collected_traffic_source.manual_medium, ''),
+          NULLIF(traffic_source.medium, ''),
+          '(not set)'
+        )
+      ) AS source,
+      COUNT(*) AS sessions
+    FROM ${tablePattern}
+    WHERE ${dateFilter} AND event_name = 'session_start'
+    GROUP BY source
+    ORDER BY sessions DESC
+    LIMIT 5`,
+  });
+
+  const overview = overviewRows[0] ?? {};
+  return {
+    period: "last_30_days",
+    generatedAt: new Date().toISOString(),
+    activeUsers: bigQueryNumber(overview.activeUsers),
+    sessions: bigQueryNumber(overview.sessions),
+    leads: bigQueryNumber(overview.leads),
+    applications: bigQueryNumber(overview.applications),
+    trafficSources: sourceRows.map((row) => ({
+      source: String(row.source || "(not set)"),
+      sessions: bigQueryNumber(row.sessions),
+    })),
+  };
+}
+
 async function fetchSummary(): Promise<AnalyticsSummary> {
-  const { propertyId } = getConfig();
+  const config = getConfig();
+  if (config.credentials.mode === "bigquery") {
+    return fetchBigQuerySummary(config.credentials);
+  }
+
+  const { propertyId } = config;
   const baseRequest = {
     dateRanges: [{ startDate: "30daysAgo", endDate: "today" }],
   };
@@ -212,7 +406,15 @@ async function handleError(response: Response, error: unknown) {
   if (error instanceof AnalyticsConfigurationError) {
     response.status(503).json({
       error: "GA4_NOT_CONFIGURED",
-      message: "Configure o ID da propriedade e credenciais OAuth ou de service account na API.",
+      message: "Configure o ID da propriedade e um método válido de acesso às métricas do GA4.",
+    });
+    return;
+  }
+
+  if (error instanceof AnalyticsExportNotReadyError) {
+    response.status(503).json({
+      error: "GA4_BIGQUERY_EXPORT_NOT_READY",
+      message: "A exportação diária do GA4 ainda não criou tabelas no BigQuery. Aguarde até 24 horas e confirme a ligação.",
     });
     return;
   }
@@ -221,7 +423,7 @@ async function handleError(response: Response, error: unknown) {
   await reportApiFailure("GA4 reporting request failed", 502, response);
   response.status(502).json({
     error: "GA4_REPORT_UNAVAILABLE",
-    message: "Não foi possível obter métricas do GA4. Verifique a API de dados, as credenciais e as permissões da conta.",
+    message: "Não foi possível obter métricas do GA4. Verifique a exportação BigQuery, as credenciais da API e as permissões do dataset.",
   });
 }
 
